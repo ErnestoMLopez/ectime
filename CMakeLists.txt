@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.21)
 project(ectime C CXX)
 
 set(LIB_NAME "ectime" CACHE STRING "Library name")
-set(CMAKE_C_STANDARD 90)
+set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)

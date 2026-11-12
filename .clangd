@@ -1,5 +1,4 @@
 CompileFlags:
-  CompilationDatabase: build
   Remove: 
     - -fprofile-abs-path
     - -fcondition-coverage

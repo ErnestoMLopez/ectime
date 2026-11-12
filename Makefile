@@ -3,7 +3,7 @@ PREFIX  ?=
 CC      = $(PREFIX)gcc
 AR      = $(PREFIX)ar
 BUILD   := build
-CFLAGS  += -std=gnu89 -Wall -Wextra -Wpedantic -g -Iinclude
+CFLAGS  += -std=c99 -Wall -Wextra -Wpedantic -g -Iinclude
 
 SRCS := $(wildcard src/*.c)
 OBJS := $(SRCS:src/%.c=$(BUILD)/%.o)
