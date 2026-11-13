@@ -30,7 +30,7 @@ run: $(BUILD)/$(NAME)_main
 $(BUILD)/$(NAME)_main: src/main.c $(OBJS) | $(BUILD)
 	$(CC) $(CFLAGS) $< $(OBJS) -o $@
 
-test:
+test: lib
 	cmake -S . -B $(BUILD)/test -DENABLE_TESTS=ON -DENABLE_SANITIZERS=ON -DCMAKE_BUILD_TYPE=Debug
 	cmake --build $(BUILD)/test
 	ctest --test-dir $(BUILD)/test --output-on-failure
