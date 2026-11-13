@@ -9,8 +9,6 @@
  * =======================================================================
  */
 
-#include "ectime/ectime.h"
-
 
 /* =======================================================================
  * [MACROS]
@@ -52,11 +50,3 @@
  * [PUBLIC INTERFACE FUNCTIONS DEFINITION]
  * =======================================================================
  */
-
-ect_epoch_t ectEpochFromMjd(int32_t mjd, uint64_t psOfDay)
-{
-    ect_epoch_t epoch;
-    epoch.mjd         = mjd;
-    epoch.picoseconds = psOfDay;
-    return epoch;
-}
