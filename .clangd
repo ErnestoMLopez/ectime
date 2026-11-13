@@ -1,3 +1,5 @@
+Documentation:
+  CommentFormat: Doxygen
 CompileFlags:
   Remove: 
     - -fprofile-abs-path
