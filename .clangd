@@ -4,3 +4,10 @@ CompileFlags:
   Remove: 
     - -fprofile-abs-path
     - -fcondition-coverage
+
+---
+
+If:
+  PathMatch: .*test_.*.cpp
+CompileFlags:
+  CompilationDatabase: build/test
