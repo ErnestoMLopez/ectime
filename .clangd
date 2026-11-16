@@ -13,3 +13,9 @@ If:
   PathMatch: .*test_.*.cpp
 CompileFlags:
   CompilationDatabase: build/test
+Diagnostics:
+  ClangTidy:
+    CheckOptions:
+      readability-identifier-naming.FunctionCase: lower_case
+      readability-identifier-naming.ParameterCase: lower_case
+      readability-identifier-naming.VariableCase: lower_case
