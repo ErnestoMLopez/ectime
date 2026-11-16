@@ -219,7 +219,17 @@ int ectIsLeapYear(const int32_t year);
  * \param month Month number in range [1; 12]
  * \return Days in month in range [28; 31] if month is valid, 0 otherwise
  */
-uint8_t ectDaysInMonth(const int32_t year, const uint32_t month);
+uint8_t ectDaysInMonth(const int32_t year, const uint8_t month);
+
+/**
+ * \brief Calculate the day of year number
+ *
+ * \param year Gregorian year
+ * \param month Month number, in range [1; 12]
+ * \param day Day of month, in range [1; 28-31]
+ * \return Day of year, in range [1; 365-366], or 0 if any argument is out of the expected range
+ */
+uint16_t ectDayOfYear(const int32_t year, const uint8_t month, const uint8_t day);
 
 #ifdef __cplusplus
 }

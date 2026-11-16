@@ -80,7 +80,7 @@ int ectIsLeapYear(const int32_t year)
     return (year & ((year % 100 == 0) ? 15 : 3)) == 0;
 }
 
-uint8_t ectDaysInMonth(const int32_t year, const uint32_t month)
+uint8_t ectDaysInMonth(const int32_t year, const uint8_t month)
 {
     static const uint8_t nominalDaysInMonth[] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
 
@@ -89,6 +89,27 @@ uint8_t ectDaysInMonth(const int32_t year, const uint32_t month)
     }
 
     return nominalDaysInMonth[month - 1] + ((month == 2) && ectIsLeapYear(year));
+}
+
+uint16_t ectDayOfYear(const int32_t year, const uint8_t month, const uint8_t day)
+{
+    static const uint16_t firstDayOfMonth[] = { 1,   32,  60,  91,  121, 152,
+                                                182, 213, 244, 274, 305, 335 };
+
+    if (month < 1 || month > 12) {
+        return 0;
+    }
+    if (day < 1 || day > ectDaysInMonth(year, month)) {
+        return 0;
+    }
+
+    uint16_t dayOfYear = firstDayOfMonth[month - 1] + day - 1;
+
+    if (month > 2 && ectIsLeapYear(year)) {
+        dayOfYear++;
+    }
+
+    return dayOfYear;
 }
 
 #ifdef __cplusplus
