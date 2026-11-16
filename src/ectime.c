@@ -80,10 +80,9 @@ int ectIsLeapYear(const int32_t year)
     return (year & ((year % 100 == 0) ? 15 : 3)) == 0;
 }
 
-uint32_t ectDaysInMonth(const int32_t year, const uint32_t month)
+uint8_t ectDaysInMonth(const int32_t year, const uint32_t month)
 {
-    static const unsigned char nominalDaysInMonth[] = { 31, 28, 31, 30, 31, 30,
-                                                        31, 31, 30, 31, 30, 31 };
+    static const uint8_t nominalDaysInMonth[] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
 
     if (month < 1 || month > 12) {
         return 0;
