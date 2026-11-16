@@ -1,6 +1,8 @@
 Documentation:
   CommentFormat: Doxygen
 CompileFlags:
+  Add:
+    - -Wno-empty-translation-unit
   Remove: 
     - -fprofile-abs-path
     - -fcondition-coverage
