@@ -7,6 +7,10 @@
 #ifndef ECTIME_H_
 #define ECTIME_H_
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 /* =======================================================================
  * [INCLUDES]
  * =======================================================================
@@ -217,5 +221,8 @@ int ectIsLeapYear(const int32_t year);
  */
 uint32_t ectDaysInMonth(const int32_t year, const uint32_t month);
 
+#ifdef __cplusplus
+}
+#endif
 
 #endif /* ECTIME_H_ */

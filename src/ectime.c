@@ -4,6 +4,10 @@
  * \brief Implementation of general ancillary interfaces.
  */
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 /* =======================================================================
  * [INCLUDES]
  * =======================================================================
@@ -87,3 +91,7 @@ uint32_t ectDaysInMonth(const int32_t year, const uint32_t month)
 
     return nominalDaysInMonth[month - 1] + ((month == 2) && ectIsLeapYear(year));
 }
+
+#ifdef __cplusplus
+}
+#endif

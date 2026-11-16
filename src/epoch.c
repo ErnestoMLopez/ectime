@@ -1,8 +1,12 @@
 /**
  * \file epoch.c
  *
- * \brief Implementation of constructors and arithmetic of epoch data types.
+ * \brief Implementation of epoch data type constructors and arithmetic.
  */
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 /* =======================================================================
  * [INCLUDES]
@@ -50,3 +54,6 @@
  * [PUBLIC INTERFACE FUNCTIONS DEFINITION]
  * =======================================================================
  */
+#ifdef __cplusplus
+}
+#endif
