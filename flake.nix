@@ -16,7 +16,7 @@
           cmake
           gtest
           gcovr
-          clang-tools
+          llvmPackages_23.clang-tools
           bear          
         ];
       };
