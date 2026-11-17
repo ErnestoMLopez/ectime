@@ -28,7 +28,6 @@ if(MOLD_PROGRAM)
     message(STATUS "Using the mold linker")
 endif()
 
-# src/*/*.c only. Top-level src/*.c (main.c) stays out of the library.
 file(GLOB LIB_SOURCES CONFIGURE_DEPENDS src/*.c)
 
 add_library(${LIB_NAME} STATIC ${LIB_SOURCES})
