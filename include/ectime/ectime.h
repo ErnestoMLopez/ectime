@@ -1,7 +1,9 @@
 /**
- * \file ectime.h
+ * @file ectime.h
+ * @brief Public interface for the ectime library.
  *
- * \brief Public interface for the ectime library.
+ * @author Ernesto M. López (ernesto.lopez@ing.unlp.edu.ar)
+ * @date 2026-11-18
  */
 
 #ifndef ECTIME_H_
@@ -24,6 +26,15 @@ extern "C" {
  * =======================================================================
  */
 
+/** Picoseconds in one SI second. */
+#define ECT_PS_PER_SECOND 1000000000000ULL
+
+/** SI seconds in one nominal day. */
+#define ECT_SECONDS_PER_DAY 86400
+
+/** Picoseconds in one nominal day. */
+#define ECT_PS_PER_DAY (ECT_PS_PER_SECOND * ECT_SECONDS_PER_DAY)
+
 
 /* =======================================================================
  * [TYPEDEF]
@@ -31,7 +42,7 @@ extern "C" {
  */
 
 /**
- * \brief Result codes of public interfaces.
+ * @brief Result codes of public interfaces.
  */
 typedef enum ect_status {
     ECT_STATUS_OK = 0,            ///< Operation completed successfully.
@@ -44,9 +55,9 @@ typedef enum ect_status {
 } ect_status_t;
 
 /**
- * \brief Identifiers for the supported time scales.
+ * @brief Identifiers for the supported time scales.
  *
- * \details Timescales identifiers in ectime are used to express in which scale are expressed the
+ * @details Timescales identifiers in ectime are used to express in which scale are expressed the
  * input/output fields needed to construct/deconstruct an unambiguous time instant or epoch.
  */
 typedef enum ect_time_scale {
@@ -61,9 +72,9 @@ typedef enum ect_time_scale {
 } ect_time_scale_t;
 
 /**
- * \brief Time instant in TAI scale with one-picosecond resolution.
+ * @brief Time instant in TAI scale with one-picosecond resolution.
  *
- * \details An epoch is used to represent an unambiguous time instant. The MJD is the TAI Modified
+ * @details An epoch is used to represent an unambiguous time instant. The MJD is the TAI Modified
  * Julian Day, with MJD 0 at 1858-11-17 00:00:00 TAI, and psOfDay is always normalized to [0,
  * ECT_PS_PER_DAY). If not (by manual creation), use ::ectEpochNormalize.
  */
@@ -73,9 +84,9 @@ typedef struct ect_epoch {
 } ect_epoch_t;
 
 /**
- * \brief Signed duration with one-picosecond resolution.
+ * @brief Signed duration with one-picosecond resolution.
  *
- * \details A duration represent a time interval and can be used to perform arithmetic operations
+ * @details A duration represent a time interval and can be used to perform arithmetic operations
  * over an epoch. The normalized representation uses a floor day count: psOfDay is always normalized
  * to [0, ECT_PS_PER_DAY), so -1 ps is represented as {-1, ECT_PS_PER_DAY - 1}.
  */
@@ -85,9 +96,9 @@ typedef struct ect_duration {
 } ect_duration_t;
 
 /**
- * \brief Civil Gregorian calendar date and time.
+ * @brief Civil Gregorian calendar date and time.
  *
- * \details A calendar can be used to represent a time instant in any time scale, i.e. a calendar
+ * @details A calendar can be used to represent a time instant in any time scale, i.e. a calendar
  * must always be interpreted accordingly to a user-known time scale. The second field may be 60 in
  * order to represent a UTC leap second. Validation of each field is performed implicitly at the
  * creation of an epoch from a calendar in a given time scale.
@@ -103,9 +114,9 @@ typedef struct ect_calendar {
 } ect_calendar_t;
 
 /**
- * \brief Two-part Julian Date.
+ * @brief Two-part Julian Date.
  *
- * \details This is a lossy time instant representation in any time scale, compatible with the SOFA
+ * @details This is a lossy time instant representation in any time scale, compatible with the SOFA
  * routines. A Julian Date must be always be interpreted accordingly to a user-known time scale.
  * Part jd1 is 2400000.5 + MJD while part jd2 is the fraction of the scale day, giving a resolution
  * on the order of 10 ps. For UTC and GLOT, jd2 is a quasi-JD fraction whose denominator is the
@@ -117,22 +128,22 @@ typedef struct ect_julian_date {
 } ect_julian_date_t;
 
 /**
- * \brief Unambiguous GNSS time.
+ * @brief Unambiguous GNSS time.
  *
- * \details This is an absolute representation of a time instant in a GNSS time scale, expressed in
+ * @details This is an absolute representation of a time instant in a GNSS time scale, expressed in
  * the GNSS natural units. For ECT_SCALE_GPST, ECT_SCALE_GST and ECT_SCALE_BDT, epoch is the full
  * week count since the scale reference epoch and psOfEpoch normalized to [0, ECT_PS_PER_WEEK). For
  * ECT_SCALE_GLOT, epoch is the full GLONASS day since 1996-01-01 and psOfEpoch is the elapsed time
  * within that GLOT day. GLOT days may contain a positive leap second or omit one after a negative
  * step, so psOfEpoch is validated against the actual day length (86399 s, 86400 s or 86401 s).
  *
- * \warning This data type shall always hold an unambiguous GNSS time. To handle epochs in they
+ * @warning This data type shall always hold an unambiguous GNSS time. To handle epochs in they
  * modulo form see the constructor-like functions. Note also that the GLONASS time scale origin is
  * 1996-01-01 00:00:00 UTC+3, i.e. 1995-12-31 21:00:00 UTC, so a GLONASS time will always be shifted
  * 3 hours from the rest of the timescales. For interoperability, the user is adviced to convert to
  * a TAI epoch and operate unambiguously with it.
  *
- * \see ::ectGnssTimeFromEncodedWithRollovers ::ectGnssTimeFromEncodedBounded ::ectEpochFromGnss
+ * @see ::ectGnssTimeFromEncodedWithRollovers ::ectGnssTimeFromEncodedBounded ::ectEpochFromGnss
  */
 typedef struct ect_gnss_time {
     ect_time_scale_t scale;  ///< GNSS time scale.
@@ -141,9 +152,9 @@ typedef struct ect_gnss_time {
 } ect_gnss_time_t;
 
 /**
- * \brief Platform lock hooks for the internal global leap-second table.
+ * @brief Platform lock hooks for the internal global leap-second table.
  *
- * \details The internal leap seconds table can be modified by adding entries or resetting it to the
+ * @details The internal leap seconds table can be modified by adding entries or resetting it to the
  * default table. To make its lookup thread-safe, the user can define hooks for locking/unlocking
  * mechanisms available in its platform. The library calls lock() before and unlock() after every
  * access to the leap-second table. Argument user is passed unchanged to both hooks and may be NULL
@@ -151,7 +162,7 @@ typedef struct ect_gnss_time {
  * internally applied around a whole conversion, so a conversion that performs several lookups will
  * not observe a table update between them.
  *
- * \warning The lock mechanism shall not be used outside ectime after its hooks are setted, to
+ * @warning The lock mechanism shall not be used outside ectime after its hooks are setted, to
  * prevent nested locking. Not every conversion makes use of the lock, but as a general rule the API
  * is should not be used from interrupt service routines, to avoid potential conflicts. The lock
  * operations are expected to block; lock failure is not reported.
@@ -163,9 +174,9 @@ typedef struct ect_leap_lock_ops {
 } ect_leap_lock_ops_t;
 
 /**
- * \brief Rollover state used to resolve encoded GNSS epochs.
+ * @brief Rollover state used to resolve encoded GNSS epochs.
  *
- * \details Fields gpst, gst and bdt are the number of completed week rollovers for each GNSS system
+ * @details Fields gpst, gst and bdt are the number of completed week rollovers for each GNSS system
  * time. Field glot is the absolute GLONASS four-year interval number (field N4 of its almanac),
  * starting at 1 for 1996-01-01.
  *
@@ -174,7 +185,7 @@ typedef struct ect_leap_lock_ops {
  * initialize it directly with default values, tipically dependant of the current era at compile
  * time.
  *
- * \see ::ectGnssRolloversFromReference
+ * @see ::ectGnssRolloversFromReference
  */
 typedef struct ect_gnss_rollover {
     int32_t gpst;  ///< GPS 1024-week rollovers.
@@ -197,37 +208,37 @@ typedef struct ect_gnss_rollover {
  */
 
 /**
- * \brief Determine if the given time scale presents leap seconds.
+ * @brief Determine if the given time scale presents leap seconds.
  *
- * \param scale Time scale identifier
- * \return 1 if timescale applies leap seconds, 0 otherwise
+ * @param scale Time scale identifier
+ * @return 1 if timescale applies leap seconds, 0 otherwise
  */
 int ectIsLeapSecondsScale(const ect_time_scale_t scale);
 
 /**
- * \brief Determine if year is a proleptic Gregorian leap year.
+ * @brief Determine if year is a proleptic Gregorian leap year.
  *
- * \param year Gregorian year
- * \return 1 if timescale applies leap seconds, 0 otherwise
+ * @param year Gregorian year
+ * @return 1 if timescale applies leap seconds, 0 otherwise
  */
 int ectIsLeapYear(const int32_t year);
 
 /**
- * \brief Number of days in a month.
+ * @brief Number of days in a month.
  *
- * \param year Gregorian year
- * \param month Month number in range [1; 12]
- * \return Days in month in range [28; 31] if month is valid, 0 otherwise
+ * @param year Gregorian year
+ * @param month Month number in range [1; 12]
+ * @return Days in month in range [28; 31] if month is valid, 0 otherwise
  */
 uint8_t ectDaysInMonth(const int32_t year, const uint8_t month);
 
 /**
- * \brief Calculate the day of year number
+ * @brief Calculate the day of year number
  *
- * \param year Gregorian year
- * \param month Month number, in range [1; 12]
- * \param day Day of month, in range [1; 28-31]
- * \return Day of year, in range [1; 365-366], or 0 if any argument is out of the expected range
+ * @param year Gregorian year
+ * @param month Month number, in range [1; 12]
+ * @param day Day of month, in range [1; 28-31]
+ * @return Day of year, in range [1; 365-366], or 0 if any argument is out of the expected range
  */
 uint16_t ectDayOfYear(const int32_t year, const uint8_t month, const uint8_t day);
 
