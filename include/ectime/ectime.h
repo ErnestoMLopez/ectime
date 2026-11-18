@@ -99,14 +99,15 @@ typedef struct ect_duration {
  * @brief Civil Gregorian calendar date and time.
  *
  * @details A calendar can be used to represent a time instant in any time scale, i.e. a calendar
- * must always be interpreted accordingly to a user-known time scale. The second field may be 60 in
- * order to represent a UTC leap second. Validation of each field is performed implicitly at the
- * creation of an epoch from a calendar in a given time scale.
+ * must always be interpreted accordingly to a user-known time scale. The year field is restricted
+ * in range to allow for 32-bits optimized algorithms. The second field may be 60 in order to
+ * represent a UTC leap second. Validation of each field is performed implicitly at the creation of
+ * an epoch from a calendar in a given time scale.
  */
 typedef struct ect_calendar {
-    int32_t year;         ///< Proleptic Gregorian year.
+    int32_t year;         ///< Proleptic Gregorian year in range [1, 9999].
     uint8_t month;        ///< Month in [1, 12].
-    uint8_t day;          ///< Day of month. [1, 28/29/30/31]
+    uint8_t day;          ///< Day of month in [1, 28/29/30/31].
     uint8_t hour;         ///< Hour in [0, 23].
     uint8_t minute;       ///< Minute in [0, 59].
     uint8_t second;       ///< Second in [0, 59/60].
@@ -152,6 +153,27 @@ typedef struct ect_gnss_time {
 } ect_gnss_time_t;
 
 /**
+ * @brief Rollover state used to resolve encoded GNSS epochs.
+ *
+ * @details Fields gpst, gst and bdt are the number of completed week rollovers for each GNSS system
+ * time. Field glot is the absolute GLONASS four-year interval number (field N4 of its almanac),
+ * starting at 1 for 1996-01-01.
+ *
+ * The user is responsible to create and mantain an instance of this structure if constructing a
+ * GNSS time from an ambiguous format is needed. It can be derived from an absolute TAI epoch, or
+ * initialize it directly with default values, tipically dependant of the current era at compile
+ * time.
+ *
+ * @see ::ectGnssRolloversFromReference
+ */
+typedef struct ect_gnss_rollover {
+    uint8_t gpst;  ///< GPS 1024-week rollovers.
+    uint8_t gst;   ///< Galileo 4096-week rollovers.
+    uint8_t bdt;   ///< BeiDou 8192-week rollovers.
+    uint8_t glot;  ///< GLONASS four-year interval N4, starting at 1.
+} ect_gnss_rollover_t;
+
+/**
  * @brief Platform lock hooks for the internal global leap-second table.
  *
  * @details The internal leap seconds table can be modified by adding entries or resetting it to the
@@ -174,25 +196,126 @@ typedef struct ect_leap_lock_ops {
 } ect_leap_lock_ops_t;
 
 /**
- * @brief Rollover state used to resolve encoded GNSS epochs.
+ * @brief Presence of the CCSDS time code preamble field (P-field).
  *
- * @details Fields gpst, gst and bdt are the number of completed week rollovers for each GNSS system
- * time. Field glot is the absolute GLONASS four-year interval number (field N4 of its almanac),
- * starting at 1 for 1996-01-01.
- *
- * The user is responsible to create and mantain an instance of this structure if constructing a
- * GNSS time from an ambiguous format is needed. It can be derived from an absolute TAI epoch, or
- * initialize it directly with default values, tipically dependant of the current era at compile
- * time.
- *
- * @see ::ectGnssRolloversFromReference
+ * @details With an implicit P-field only the T-field is encoded and the time code parameters are
+ * taken from the caller-provided structure. With an explicit P-field the code starts with a P-field
+ * octet with the time code parameters.
  */
-typedef struct ect_gnss_rollover {
-    int32_t gpst;  ///< GPS 1024-week rollovers.
-    int32_t gst;   ///< Galileo 4096-week rollovers.
-    int32_t bdt;   ///< BeiDou 8192-week rollovers.
-    int32_t glot;  ///< GLONASS four-year interval N4, starting at 1.
-} ect_gnss_rollover_t;
+typedef enum ect_ccsds_preamble {
+    ECT_CCSDS_PFIELD_IMPLICIT = 0,  ///< T-field only; options come from the structure.
+    ECT_CCSDS_PFIELD_EXPLICIT = 1   ///< P-field followed by the T-field.
+} ect_ccsds_preamble_t;
+
+/**
+ * @brief CCSDS Unsegmented Time Code (CUC), Level 1.
+ *
+ * @details CUC counts TAI seconds from 1958-01-01 00:00:00 TAI. The code is continuous and does
+ * not contain leap seconds. The T-field holds a coarse count of whole seconds followed by an
+ * optional binary fraction of a second, given a fixed point time representation. This is a generic
+ * decoded representation, for an encoded version see the associated functions below.
+ *
+ * coarseOctets and fineOctets select the encoded field widths. Currently, only the base Level 1
+ * CCSDS P-field widths are supported: coarseOctets is in [1, 4] and fineOctets is in [0, 3].
+ *
+ * coarse is the number of whole seconds since the CUC epoch. fine is the binary fraction of a
+ * second, left aligned to fineOctets, so the time resolution is 1 / 2^(8 * fineOctets). When
+ * fineOctets is 0, fine must be 0.
+ *
+ * The coarse and fine fields are 64 bits wide so in the future P-field extensions support can be
+ * added to carry wider counts or finer fractions without changing the structure layout.
+ *
+ * @see ::ectEpochToCcsdsCuc ::ectEpochFromCcsdsCuc ::ectCcsdsCucEncode ::ectCcsdsCucDecode
+ */
+typedef struct ect_ccsds_cuc {
+    uint8_t coarseOctets;  ///< Coarse field width in octets, in [1, 4].
+    uint8_t fineOctets;    ///< Fine field width in octets, in [0, 3].
+    uint64_t coarse;       ///< TAI seconds since 1958-01-01.
+    uint64_t fine;         ///< Fraction of second, left aligned (binary fixed point).
+} ect_ccsds_cuc_t;
+
+/**
+ * @brief CCSDS Day Segmented Time Code (CDS), Level 1.
+ *
+ * @details CDS counts UTC days from 1958-01-01 and represents the time of day as milliseconds plus
+ * an optional submillisecond segment. The format is UTC-based, so a positive leap second day has
+ * 86,401,000 ms and the last valid value of msOfDay is 86,400,999; a negative leap second day has
+ * 86,399,000 ms. This is a generic decoded representation, for an encoded version see the
+ * associated functions below.
+ *
+ * dayOctets and subMsOctets select the encoded widths. dayOctets is 2 or 3. subMsOctets is 0, 2 or
+ * 4:
+ * - 0 = ms resolution: no submillisecond segment
+ * - 2 = us resolution: subMs counts microseconds of a millisecond, in [0, 999]
+ * - 4 = ps resolution: subMs counts picoseconds of a millisecond, in [0, 999999999]
+ *
+ * @see ::ectEpochToCcsdsCds ::ectEpochFromCcsdsCds ::ectCcsdsCdsEncode ::ectCcsdsCdsDecode
+ */
+typedef struct ect_ccsds_cds {
+    uint8_t dayOctets;    ///< Day field width in octets, 2 or 3.
+    uint8_t subMsOctets;  ///< Submillisecond width in octets, 0, 2 or 4.
+    uint32_t day;         ///< UTC days since 1958-01-01.
+    uint32_t msOfDay;     ///< Milliseconds since 00:00 UTC.
+    uint32_t subMs;       ///< Microseconds or picoseconds of a millisecond.
+} ect_ccsds_cds_t;
+
+/**
+ * @brief CCSDS Calendar Segmented Time Code (CCS), Level 1.
+ *
+ * @details CCS represents UTC calendar fields as BCD segments. This is a generic decoded
+ * representation, for an encoded version see the associated functions below.
+ *
+ * mode selects the calendar variation. fractionDigits selects the number of decimal fraction
+ * digits. It must be even because each subsecond segment carries two BCD digits. Twelve digits give
+ * 1 ps resolution. fraction is the decimal fraction scaled to fractionDigits digits, so it must be
+ * lower than 10^fractionDigits.
+ *
+ * second may be 60 (only at 23:59) to represent a positive UTC leap second (condition validated
+ * against the leap-second table).
+ *
+ * year range matches the four-digit BCD year segment.
+ *
+ * @see ::ectEpochToCcsdsCcs ::ectEpochFromCcsdsCcs ::ectCcsdsCcsEncode ::ectCcsdsCcsDecode
+ */
+typedef struct ect_ccsds_ccs {
+    uint8_t mode;            ///< 0: month/day, 1: day of year.
+    uint8_t fractionDigits;  ///< Decimal fraction digits: 0, 2, ..., 12.
+    uint16_t year;           ///< Year in [1, 9999].
+    uint8_t month;           ///< Month in [1, 12] (meaningful only for month/day variation).
+    uint16_t day;            ///< Day of month, or day of year.
+    uint8_t hour;            ///< Hour in [0, 23].
+    uint8_t minute;          ///< Minute in [0, 59].
+    uint8_t second;          ///< Second in [0, 60].
+    uint64_t fraction;       ///< Decimal fraction of second.
+} ect_ccsds_ccs_t;
+
+/**
+ * @brief CCSDS ASCII Calendar Segmented Time Code (ASCII).
+ *
+ * @details The full ASCII time code A (YYYY-MM-DDThh:mm:ss[.d...][Z]) and time code B
+ * (YYYY-DDDThh:mm:ss[.d...][Z]) are supported. This is a generic decoded representation, for an
+ * encoded version see the associated functions below.
+ *
+ * mode selects the variation and fractionDigits selects 0 to 12 decimal digits. terminator selects
+ * whether the optional Z is present. fraction uses the same scaling as ect_ccsds_ccs_t.
+ *
+ * second may be 60 (only at 23:59) to represent a positive UTC leap second (condition validated
+ * against the leap-second table).
+ *
+ * @see ::ectEpochToCcsdsAscii ::ectEpochFromCcsdsAscii ::ectCcsdsAsciiFormat ::ectCcsdsAsciiParse
+ */
+typedef struct ect_ccsds_ascii {
+    uint8_t mode;            ///< 0: month/day, 1: day of year.
+    uint8_t fractionDigits;  ///< Decimal fraction digits, in [0, 12].
+    uint8_t terminator;      ///< 1: include/expect the trailing Z.
+    uint16_t year;           ///< Year in [1, 9999].
+    uint8_t month;           ///< Month in [1, 12] (meaningful only for month/day variation).
+    uint16_t day;            ///< Day of month, or day of year.
+    uint8_t hour;            ///< Hour in [0, 23].
+    uint8_t minute;          ///< Minute in [0, 59].
+    uint8_t second;          ///< Second in [0, 60].
+    uint64_t fraction;       ///< Decimal fraction of second.
+} ect_ccsds_ascii_t;
 
 
 /* =======================================================================
