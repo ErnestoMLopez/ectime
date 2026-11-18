@@ -356,7 +356,7 @@ int ectIsLeapYear(const int32_t year);
 uint8_t ectDaysInMonth(const int32_t year, const uint8_t month);
 
 /**
- * @brief Calculate the day of year number
+ * @brief Calculate the day of year number.
  *
  * @param year Gregorian year
  * @param month Month number, in range [1; 12]
@@ -364,6 +364,120 @@ uint8_t ectDaysInMonth(const int32_t year, const uint8_t month);
  * @return Day of year, in range [1; 365-366], or 0 if any argument is out of the expected range
  */
 uint16_t ectDayOfYear(const int32_t year, const uint8_t month, const uint8_t day);
+
+/**
+ * @brief Construct a duration from a signed amount of picoseconds.
+ *
+ * @param ps Picoseconds count (signed amount)
+ * @return Normalized duration structure with psOfDay in [0, ECT_PS_PER_DAY).
+ */
+ect_duration_t ectDurationFromPs(const int64_t ps);
+
+/**
+ * @brief Construct a duration from a signed amount of days and a signed amount of picoseconds.
+ *
+ * @param[in] days Days count (signed)
+ * @param[in] psOfDay Picoseconds count (signed)
+ * @param[out] duration Pointer to store the resulting normalized duration.
+ * @retval ECT_STATUS_NULL_ARGUMENT if duration is NULL
+ * @retval ECT_STATUS_OVERFLOW if the resulting duration exceeds the days field width
+ * @retval ECT_STATUS_OK otherwise
+ */
+ect_status_t
+ectDurationFromParts(const int32_t days, const int64_t psOfDay, ect_duration_t* duration);
+
+/**
+ * @brief Decompose a duration in its days and psOfDays field, validating if it is normalized.
+ *
+ * @param[in] duration Pointer to the duration to decompose
+ * @param[out] days Pointer to store the days field
+ * @param[out] psOfDay Pointer to store the psOfDay field
+ * @retval ECT_STATUS_NULL_ARGUMENT if duration, days or psOfDay are NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if psOfDay is not lower than ECT_PS_PER_DAY
+ * @retval ECT_STATUS_OK otherwise
+ */
+ect_status_t ectDurationToParts(const ect_duration_t* duration, int32_t* days, uint64_t* psOfDay);
+
+/**
+ * @brief Convert a duration to signed seconds as a double.
+ *
+ * @details The result is the exact duration rounded to the nearest double. The picosecond field is
+ * split before conversion, so precision is kept for durations close to a day boundary. However, a
+ * double mantissa still cannot hold 1 ps over long spans: the absolute error is half an ulp, about
+ * 1 ps at 9000 s of magnitude (2.5 h). Use ectDurationToParts() when an exact value is required.
+ *
+ * @param[in] duration Pointer to the duration to convert
+ * @param[out] seconds Pointer to store the fractional amount of seconds
+ * @retval ECT_STATUS_NULL_ARGUMENT if duration or seconds are NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if psOfDay is not lower than ECT_PS_PER_DAY
+ * @retval ECT_STATUS_OK otherwise
+ */
+ect_status_t ectDurationToSeconds(const ect_duration_t* duration, double* seconds);
+
+/**
+ * @brief Normalize a duration structure.
+ *
+ * @details This funtion is only needed when performing manual operations over duration data types.
+ * Durations outputs of library calls are always normalized.
+ *
+ * @param[in,out] duration Pointer to the duration to normalize
+ * @retval ECT_STATUS_NULL_ARGUMENT if duration is NULL
+ * @retval ECT_STATUS_OK otherwise
+ */
+ect_status_t ectDurationNormalize(ect_duration_t* duration);
+
+/**
+ * @brief Add two durations: r = a + b.
+ *
+ * @param[in] a Pointer to the first duration
+ * @param[in] b Pointer to the second duration
+ * @param[out] result Pointer to store the resulting duration
+ * @retval ECT_STATUS_NULL_ARGUMENT if a, b or result are NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if a or b are not normalized
+ * @retval ECT_STATUS_OVERFLOW if the resulting duration exceeds the days field width
+ * @retval ECT_STATUS_OK otherwise
+ */
+ect_status_t
+ectDurationAdd(const ect_duration_t* a, const ect_duration_t* b, ect_duration_t* result);
+
+/**
+ * @brief Subtract two durations: r = a - b.
+ *
+ * @param[in] a Pointer to the first duration
+ * @param[in] b Pointer to the second duration
+ * @param[out] result Pointer to store the resulting duration
+ * @retval ECT_STATUS_NULL_ARGUMENT if a, b or result are NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if a or b are not normalized
+ * @retval ECT_STATUS_OVERFLOW if the resulting duration exceeds the days field width
+ * @retval ECT_STATUS_OK otherwise
+ */
+ect_status_t
+ectDurationSub(const ect_duration_t* a, const ect_duration_t* b, ect_duration_t* result);
+
+/**
+ * @brief Negate a duration: r = -d
+ *
+ * @param[in] duration Pointer to the duration to negate
+ * @param[out] result Pointer to store the resulting duration
+ * @retval ECT_STATUS_NULL_ARGUMENT if duration or result are NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if duration is not normalized
+ * @retval ECT_STATUS_OVERFLOW if the resulting duration exceeds the days field width
+ * @retval ECT_STATUS_OK otherwise
+ */
+ect_status_t ectDurationNeg(const ect_duration_t* duration, ect_duration_t* result);
+
+/**
+ * @brief Compare two durations.
+ *
+ * @param[in] a Pointer to the first duration
+ * @param[in] b Pointer to the second duration
+ * @param[out] result Pointer to store the comparation result: -1, 0 or 1 when a is less than, equal
+ * to or greater than b. *
+ * @retval ECT_STATUS_NULL_ARGUMENT if a, b or result are NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if a or b are not normalized
+ * @retval ECT_STATUS_OK otherwise
+ */
+ect_status_t ectDurationComp(const ect_duration_t* a, const ect_duration_t* b, int* result);
 
 #ifdef __cplusplus
 }
