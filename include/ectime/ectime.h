@@ -1,5 +1,5 @@
 /**
- * \file ecetime.h
+ * \file ectime.h
  *
  * \brief Public interface for the ectime library.
  */

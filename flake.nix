@@ -18,6 +18,7 @@
           gcovr
           llvmPackages_23.clang-tools
           bear          
+          doxygen
         ];
       };
     };
