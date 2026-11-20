@@ -366,6 +366,82 @@ uint8_t ectDaysInMonth(const int32_t year, const uint8_t month);
 uint16_t ectDayOfYear(const int32_t year, const uint8_t month, const uint8_t day);
 
 /**
+ * @brief Initialize the leap-second table and install optional lock hooks.
+ *
+ * @details This function restores the built-in table and copies lockOps into internal storage. Pass
+ * NULL, or a structure with both hooks NULL, to run without synchronization, which is only safe for
+ * a single-threaded application. Mixed hooks are rejected and the current hooks and table are left
+ * unchanged.
+ *
+ * @warning The user context and the lock object it references must remain valid while the hooks are
+ * installed. The platform lock must already be initialized when this function is called. Call
+ * ectLeapInit() once, before any other thread uses the library; changing hooks afterwards is not
+ * supported.
+ *
+ * @param lockOps Pointer to the structure with the lock/unlock hooks, can be NULL if
+ * synchronization is not needed.
+ * @retval ECT_STATUS_INVALID_ARGUMENT if lockOps is not NULL and either lockOps->lock or
+ * lockOps->unlock are NULL
+ * @retval ECT_STATUS_OK otherwise
+ */
+ect_status_t ectLeapInit(const ect_leap_lock_ops_t* lockOps);
+
+/**
+ * @brief Restore the built-in leap-second table.
+ *
+ * @details The defaults cover every IERS leap second from 1972-01-01 through 2017-01-01. Entries
+ * added with ectLeapAdd() are discarded. The operation is protected by the lock hooks installed
+ * with ectLeapInit().
+ */
+void ectLeapReset(void);
+
+/**
+ * @brief Append a leap-second entry.
+ *
+ * @details dat is Delta Atomic Time (TAI - UTC) in seconds. The new MJD must be later than the last
+ * entry and dat must differ from the previous value by exactly one second. A +1 step inserts a leap
+ * second (86401-second UTC day); a -1 step removes one (86399-second UTC day). Delta Atomic Time
+ * must remain positive. Entries must be added in chronological order.
+ *
+ * The operation is protected by the lock hooks installed with ectLeapInit(). Applications must not
+ * add their own leap-table lock around this call.
+ *
+ * @param mjd UTC Modified Julian Day of the leap second entry to add
+ * @param dat Delta Atomic Time [s] of the leap second entry to add
+ * @retval ECT_STATUS_OUT_OF_RANGE if the table size limit was reached
+ * @retval ECT_STATUS_INVALID_ARGUMENT if the incoming leap second is not +-1
+ * @retval ECT_STATUS_INVALID_ARGUMENT if the incoming leap second instant is earlier than the last
+ * leap second entry
+ * @retval ECT_STATUS_OK otherwise
+ */
+ect_status_t ectLeapAdd(const int32_t mjd, const uint32_t dat);
+
+/**
+ * @brief Look up Delta Atomic Time and the UTC day length.
+ *
+ * @details This function perform the table lookup of the TAI-UTC offset and, if needed, the length
+ * of the UTC day starting at utcMjd in seconds: 86399, 86400 or 86401. This is a read-only query
+ * over the same table used by the time-scale conversions. UTC before 1972-01-01 is outside the
+ * supported range and returns ECT_STATUS_OUT_OF_RANGE.
+ *
+ * Unlike dat, lod is always updated: outside the table range the day is reported as a nominal
+ * 86400-second day with no leap second. On failure dat is left untouched, so callers that need
+ * Delta Atomic Time must require ECT_STATUS_OK while callers that only need the day length may use
+ * lod regardless of the returned status.
+ *
+ * The lookup is protected by the lock hooks installed with ectLeapInit(). Applications must not add
+ * their own leap-table lock around this call.
+ *
+ * @param[in] utcMjd UTC Modified Julian Day for lookup
+ * @param[out] dat Pointer to store the Delta Atomic Time [s]
+ * @param[out] lod Pointer to store the Lenght of Day [s], can be NULL if not needed
+ * @retval ECT_STATUS_NULL_ARGUMENT if dat is NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if the UTC MJD is before the first recorded leap second
+ * @retval ECT_STATUS_OK otherwise
+ */
+ect_status_t ectLeapGetDeltaAtomicTime(const int32_t utcMjd, int32_t* dat, int32_t* lod);
+
+/**
  * @brief Construct a duration from a signed amount of picoseconds.
  *
  * @param ps Picoseconds count (signed amount)
