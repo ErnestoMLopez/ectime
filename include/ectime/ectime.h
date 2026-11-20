@@ -507,6 +507,7 @@ ect_status_t ectDurationComp(const ect_duration_t* a, const ect_duration_t* b, i
  * @retval ECT_STATUS_OUT_OF_RANGE if scale is a GNSS time and the date is before its origin
  * @retval ECT_STATUS_OUT_OF_RANGE if scale presents leap seconds and the table lookup failed
  * @retval ECT_STATUS_OVERFLOW if the resulting epoch exceeds the mjd field width
+ * @retval ECT_STATUS_UNSUPPORTED_SCALE if the time scale is ECT_SCALE_UT1 or unknown.
  * @retval ECT_STATUS_OK otherwise
  */
 ect_status_t ectEpochFromMjd(
@@ -544,6 +545,7 @@ ect_status_t ectEpochFromMjd(
  * @retval ECT_STATUS_OUT_OF_RANGE if scale is a GNSS time and the date is before its origin
  * @retval ECT_STATUS_OUT_OF_RANGE if scale presents leap seconds and the table lookup failed
  * @retval ECT_STATUS_OVERFLOW if the resulting MJD exceeds the mjd type width
+ * @retval ECT_STATUS_UNSUPPORTED_SCALE if the time scale is ECT_SCALE_UT1 or unknown.
  * @retval ECT_STATUS_OK otherwise
  */
 ect_status_t ectEpochToMjd(
@@ -620,6 +622,62 @@ ectEpochDiff(const ect_epoch_t* minuend, const ect_epoch_t* subtrahend, ect_dura
  * @retval ECT_STATUS_OK otherwise
  */
 ect_status_t ectEpochComp(const ect_epoch_t* a, const ect_epoch_t* b, int* result);
+
+/**
+ * @brief Construct an epoch from calendar fields in a time scale.
+ *
+ * @details The resulting epoch is always an absolute TAI instant, scale selects the calendar
+ * representation of the input. A leap second is accepted only at its valid position on a leap day,
+ * so for UTC and GLOT 23:59:60 and 02:59:60 are valid input times, respectively, given that the
+ * input date correspond to a positive leap second day. Leap seconds are always rejected for TAI,
+ * TT, GPST, GST and BDT. GNSS times reject dates before its scale origin. UT1 depends on an
+ * observed dUT1 so is not supported in this interface.
+ *
+ * @warning Calendar years are limited to [1, 9999] range to allow algorithm optimizations.
+ *
+ * @param[in] calendar Pointer to the input calendar
+ * @param[in] scale Identifier of the time scale to interpret the input
+ * @param[out] epoch Pointer to store the resulting epoch
+ * @retval ECT_STATUS_NULL_ARGUMENT if calendar or epoch are NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if calendar year is not in valid range
+ * @retval ECT_STATUS_OUT_OF_RANGE if scale is a GNSS time and the date is before its origin
+ * @retval ECT_STATUS_OUT_OF_RANGE if scale presents leap seconds and the table lookup failed
+ * @retval ECT_STATUS_INVALID_CALENDAR if calendar fields present invalid values, including leap
+ * second missrepresentation.
+ * @retval ECT_STATUS_UNSUPPORTED_SCALE if the time scale is ECT_SCALE_UT1 or unknown.
+ * @retval ECT_STATUS_OK otherwise
+ */
+ect_status_t ectEpochFromCalendar(
+        const ect_calendar_t* calendar,
+        const ect_time_scale_t scale,
+        ect_epoch_t* epoch);
+
+/**
+ * @brief Convert an epoch to calendar fields in a time scale.
+ *
+ * @details The epoch argument is always an absolute TAI instant, scale selects the calendar
+ * representation of the output. The output calendar is canonical for the given time scale: for UTC
+ * and GLOT 23:59:60 and 02:59:60 are valid output times, respectively. GNSS times reject dates
+ * before its scale origin. UT1 depends on an observed dUT1 so is not supported in this interface.
+ *
+ * @warning Calendar years are limited to [1, 9999] range to allow algorithm optimizations.
+ *
+ * @param[in] epoch Pointer to the input epoch
+ * @param[in] scale Identifier of the time scale in which the calendar fields must be expressed
+ * @param[out] calendar Pointer to store the resulting calendar
+ * @retval ECT_STATUS_NULL_ARGUMENT if epoch or calendar are NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if epoch is not normalized
+ * @retval ECT_STATUS_OUT_OF_RANGE if scale is a GNSS time and the date is before its origin
+ * @retval ECT_STATUS_OUT_OF_RANGE if scale presents leap seconds and the table lookup failed
+ * @retval ECT_STATUS_OUT_OF_RANGE if the date results in a out of range calendar year.
+ * @retval ECT_STATUS_UNSUPPORTED_SCALE if the time scale is ECT_SCALE_UT1 or unknown.
+ * @retval ECT_STATUS_OK otherwise
+ */
+ect_status_t ectEpochToCalendar(
+        const ect_epoch_t* epoch,
+        const ect_time_scale_t scale,
+        ect_calendar_t* calendar);
+
 
 #ifdef __cplusplus
 }
