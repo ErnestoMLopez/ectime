@@ -1,7 +1,9 @@
 /**
- * \file epoch.c
+ * @file epoch.c
+ * @brief Implementation of epoch data type constructors and arithmetic.
  *
- * \brief Implementation of epoch data type constructors and arithmetic.
+ * @author Ernesto M. López (ernesto.lopez@ing.unlp.edu.ar)
+ * @date 2026-11-20
  */
 
 #ifdef __cplusplus
@@ -54,6 +56,7 @@ extern "C" {
  * [PUBLIC INTERFACE FUNCTIONS DEFINITION]
  * =======================================================================
  */
+
 #ifdef __cplusplus
 }
 #endif
