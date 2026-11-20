@@ -817,6 +817,94 @@ ect_status_t
 ectEpochToJulianDate(const ect_epoch_t* epoch, const ect_time_scale_t scale, ect_julian_date_t* jd);
 
 /**
+ * @brief Construct an epoch from calendar fields in UT1 time scale with a known dUT1 offset.
+ *
+ * @details The resulting epoch is always an absolute TAI instant. The input calendar is interpreted
+ * as UT1. dUT1 is the UT1 - UTC offset, and is subtracted from the input to obtain UTC and then
+ * convert UTC to TAI via leap seconds.
+ *
+ * @warning Calendar years are limited to [1, 9999] range to allow algorithm optimizations.
+ *
+ * @see ::ectEpochFromCalendar
+ *
+ * @param[in] calendar Pointer to the input calendar
+ * @param[in] dut1Ps Offset UT1 - UTC [ps]
+ * @param[out] epoch Pointer to store the resulting epoch
+ * @retval ECT_STATUS_NULL_ARGUMENT if calendar or epoch are NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if calendar year is not in valid range
+ * @retval ECT_STATUS_INVALID_CALENDAR if calendar fields present invalid values, including leap
+ * second missrepresentation.
+ * @retval ECT_STATUS_OK otherwise
+ */
+ect_status_t
+ectEpochFromUt1Calendar(const ect_calendar_t* calendar, const int64_t dut1Ps, ect_epoch_t* epoch);
+
+/**
+ * @brief Convert an epoch to calendar fields in UT1 time scale.
+ *
+ * @details The epoch argument is always an absolute TAI instant. The output calendar is canonical,
+ * so second is always less than 60.
+ *
+ * @warning Calendar years are limited to [1, 9999] range to allow algorithm optimizations.
+ *
+ * @see ::ectEpochToCalendar
+ *
+ * @param[in] epoch Pointer to the input epoch
+ * @param[in] dut1Ps Offset UT1 - UTC [ps]
+ * @param[out] calendar Pointer to store the resulting calendar
+ * @retval ECT_STATUS_NULL_ARGUMENT if epoch or calendar are NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if epoch is not normalized
+ * @retval ECT_STATUS_OUT_OF_RANGE if the date results in a out of range calendar year.
+ * @retval ECT_STATUS_OK otherwise
+ */
+ect_status_t
+ectEpochToUt1Calendar(const ect_epoch_t* epoch, const int64_t dut1Ps, ect_calendar_t* calendar);
+
+/**
+ * @brief Construct an epoch from a two-part Julian Date in UT1 time scale.
+ *
+ * @details The resulting epoch is always an absolute TAI instant. jd1 is expected to carry
+ * 2400000.5 + MJD and jd2 the fraction of day, as returned by the other library constructors. If
+ * interacting with SOFA, make sure to adhere to this convention.
+ *
+ * @warning The conversion is limited by the resolution of the double fraction, which is on the
+ * order of 10 ps for a day. Use MJD plus picoseconds when an exact round trip is required.
+ *
+ * @see ectEpochFromUt1JulianDate
+ *
+ * @param[in] jd Pointer to the input julian date
+ * @param[in] dut1Ps Offset UT1 - UTC [ps]
+ * @param[out] epoch Pointer to store the resulting epoch
+ * @retval ECT_STATUS_NULL_ARGUMENT if jd or epoch are NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if jd is not normalized
+ * @retval ECT_STATUS_OVERFLOW if the resulting epoch exceeds the mjd field width
+ * @retval ECT_STATUS_OK otherwise
+ */
+ect_status_t
+ectEpochFromUt1JulianDate(const ect_julian_date_t* jd, const int64_t dut1Ps, ect_epoch_t* epoch);
+
+/**
+ * @brief Convert an epoch to a two-part Julian Date in UT1 scale.
+ *
+ * @details The epoch argument is always an absolute TAI instant. jd1 field contains 2400000.5 + MJD
+ * and jd2 the fraction of day.
+ *
+ * @warning The conversion is limited by the resolution of the double fraction, which is on the
+ * order of 10 ps for a day. Use MJD plus picoseconds when an exact round trip is required.
+ *
+ * @see ectEpochToJulianDate
+ *
+ * @param[in] epoch Pointer to the input epoch
+ * @param[in] dut1Ps Offset UT1 - UTC [ps]
+ * @param[out] jd Pointer to store the resulting julian date
+ * @retval ECT_STATUS_NULL_ARGUMENT if epoch or jd are NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if epoch is not normalized
+ * @retval ECT_STATUS_OK otherwise
+ */
+ect_status_t
+ectEpochToUt1JulianDate(const ect_epoch_t* epoch, const int64_t dut1Ps, ect_julian_date_t* jd);
+
+/**
  * @brief Construct an epoch from an unambiguous GNSS time.
  *
  * @details The resulting epoch is always an absolute TAI instant. The GNSS time shall be expressed
