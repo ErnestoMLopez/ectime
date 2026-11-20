@@ -635,6 +635,8 @@ ect_status_t ectEpochComp(const ect_epoch_t* a, const ect_epoch_t* b, int* resul
  *
  * @warning Calendar years are limited to [1, 9999] range to allow algorithm optimizations.
  *
+ * @see ::ectEpochFromUt1Calendar
+ *
  * @param[in] calendar Pointer to the input calendar
  * @param[in] scale Identifier of the time scale to interpret the input
  * @param[out] epoch Pointer to store the resulting epoch
@@ -662,6 +664,8 @@ ect_status_t ectEpochFromCalendar(
  *
  * @warning Calendar years are limited to [1, 9999] range to allow algorithm optimizations.
  *
+ * @see ::ectEpochToUt1Calendar
+ *
  * @param[in] epoch Pointer to the input epoch
  * @param[in] scale Identifier of the time scale in which the calendar fields must be expressed
  * @param[out] calendar Pointer to store the resulting calendar
@@ -678,6 +682,63 @@ ect_status_t ectEpochToCalendar(
         const ect_time_scale_t scale,
         ect_calendar_t* calendar);
 
+/**
+ * @brief Construct an epoch from a two-part Julian Date in a time scale.
+ *
+ * @details The resulting epoch is always an absolute TAI instant, scale selects the jd
+ * representation of the input. jd1 is expected to carry 2400000.5 + MJD and jd2 the fraction of
+ * day, as returned by the other library constructors. If interacting with SOFA, make sure to adhere
+ * to this convention. UTC leap seconds are addressed through the quasi-JD fraction of the actual
+ * day, which may be 86399, 86400 or 86401 SI seconds long. UT1 depends on an observed dUT1 so is
+ * not supported in this interface.
+ *
+ * @warning The conversion is limited by the resolution of the double fraction, which is on the
+ * order of 10 ps for a day. Use MJD plus picoseconds when an exact round trip is required.
+ *
+ * @see ::ectEpochFromUt1JulianDate
+ *
+ * @param[in] jd Pointer to the input julian date
+ * @param[in] scale Identifier of the time scale to interpret the input
+ * @param[out] epoch Pointer to store the resulting epoch
+ * @retval ECT_STATUS_NULL_ARGUMENT if jd or epoch are NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if jd is not normalized
+ * @retval ECT_STATUS_OUT_OF_RANGE if scale presents leap seconds and the table lookup failed
+ * @retval ECT_STATUS_OUT_OF_RANGE if scale is a GNSS time and the date is before its origin
+ * @retval ECT_STATUS_OVERFLOW if the resulting epoch exceeds the mjd field width
+ * @retval ECT_STATUS_UNSUPPORTED_SCALE if the time scale is ECT_SCALE_UT1 or unknown.
+ * @retval ECT_STATUS_OK otherwise
+ */
+ect_status_t ectEpochFromJulianDate(
+        const ect_julian_date_t* jd,
+        const ect_time_scale_t scale,
+        ect_epoch_t* epoch);
+
+/**
+ * @brief Convert an epoch to a two-part Julian Date in a scale.
+ *
+ * @details The epoch argument is always an absolute TAI instant, scale selects the calendar
+ * representation of the output. jd1 field contains 2400000.5 + MJD and jd2 the fraction of
+ * day. UTC leap seconds are addressed through the quasi-JD fraction of the actual
+ * day, which may be 86399, 86400 or 86401 SI seconds long. UT1 depends on an observed dUT1 so is
+ * not supported in this interface.
+ *
+ * @warning The conversion is limited by the resolution of the double fraction, which is on the
+ * order of 10 ps for a day. Use MJD plus picoseconds when an exact round trip is required.
+ *
+ * @see ::ectEpochToUt1JulianDate
+ *
+ * @param[in] epoch Pointer to the input epoch
+ * @param[in] scale Identifier of the time scale in which the jd fields must be expressed
+ * @param[out] jd Pointer to store the resulting julian date
+ * @retval ECT_STATUS_NULL_ARGUMENT if epoch or jd are NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if epoch is not normalized
+ * @retval ECT_STATUS_OUT_OF_RANGE if scale presents leap seconds and the table lookup failed
+ * @retval ECT_STATUS_OUT_OF_RANGE if scale is a GNSS time and the date is before its origin
+ * @retval ECT_STATUS_UNSUPPORTED_SCALE if the time scale is ECT_SCALE_UT1 or unknown.
+ * @retval ECT_STATUS_OK otherwise
+ */
+ect_status_t
+ectEpochToJulianDate(const ect_epoch_t* epoch, const ect_time_scale_t scale, ect_julian_date_t* jd);
 
 #ifdef __cplusplus
 }
