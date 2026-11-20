@@ -18,6 +18,7 @@ extern "C" {
  * =======================================================================
  */
 
+#include <stddef.h>
 #include <stdint.h>
 
 
@@ -1055,6 +1056,329 @@ ect_status_t ectGnssTimeFromEncodedBounded(
 ect_status_t ectGnssRolloversFromReference(
         const ect_epoch_t* reference,
         ect_gnss_rollover_t* rollovers);
+
+/**
+ * @brief Construct an epoch from a CCSDS CUC time code.
+ *
+ * @details The resulting epoch is always an absolute TAI instant. The width fields must be valid
+ * and every data field must fit its width. The conversion is exact apart from the binary fraction,
+ * which is rounded to the nearest picosecond.
+ *
+ * @param[in] cuc Pointer to the input CUC decoded fields
+ * @param[out] epoch Pointer to store the resulting epoch
+ * @return ect_status_t
+ */
+ect_status_t ectEpochFromCcsdsCuc(const ect_ccsds_cuc_t* cuc, ect_epoch_t* epoch);
+
+/**
+ * @brief Convert an epoch to a CCSDS CUC time code.
+ *
+ * @details The epoch argument is always an absolute TAI instant. cuc->coarseOctets and
+ * cuc->fineOctets select the encoded widths and are read before the data fields are written. The
+ * result is rounded to the nearest fraction representable with fineOctets, with carry into coarse.
+ * Dates before 1958-01-01 TAI, or one whose coarse value does not fit coarseOctets are rejected.
+ *
+ * @param[in] epoch Pointer to the input epoch
+ * @param[in,out] cuc Pointer to store the CUC decoded fields, with the predefined widths
+ * @return ect_status_t
+ */
+ect_status_t ectEpochToCcsdsCuc(const ect_epoch_t* epoch, ect_ccsds_cuc_t* cuc);
+
+/**
+ * @brief Construct an epoch from a CCSDS CDS time code.
+ *
+ * @details The resulting epoch is always an absolute TAI instant. The width fields must be valid
+ * and every data field must fit its width and the actual length of the selected UTC day. msOfDay
+ * values inside the leap second of a positive leap day are accepted; a value that does not exist on
+ * a negative leap day is rejected.
+ *
+ * @param[in] cds Pointer to the input CDS decoded fields
+ * @param[out] epoch Pointer to store the resulting epoch
+ * @return ect_status_t
+ */
+ect_status_t ectEpochFromCcsdsCds(const ect_ccsds_cds_t* cds, ect_epoch_t* epoch);
+
+/**
+ * @brief Convert an epoch to a CCSDS CDS time code.
+ *
+ * @details The epoch argument is always an absolute TAI instant. cds->dayOctets and
+ * cds->subMsOctets select the encoded widths and are read before the data fields are written.
+ * Millisecond and microsecond resolutions are rounded to the nearest step, with carry into the next
+ * millisecond, day or leap second. A 4-octet submillisecond field keeps the full picosecond
+ * resolution.
+ *
+ * UTC is a leap-second scale, so instants before UTC is available in the leap-second table
+ * (1972-01-01 with the built-in entries) return ECT_STATUS_OUT_OF_RANGE. A day that does not fit
+ * dayOctets is also out of range.
+ *
+ * @param[in] epoch Pointer to the input epoch
+ * @param[in,out] cds Pointer to store the CDS decoded fields, with the predefined widths
+ * @return ect_status_t
+ */
+ect_status_t ectEpochToCcsdsCds(const ect_epoch_t* epoch, ect_ccsds_cds_t* cds);
+
+/**
+ * @brief Construct an epoch from a CCSDS CCS time code.
+ *
+ * @details The resulting epoch is always an absolute TAI instant. The variation and resolution
+ * fields must be valid and the calendar fields must form a real UTC date and time. A leap second is
+ * accepted only at its valid position on a leap day.
+ *
+ * @param[in] ccs Pointer to the input CCS decoded fields
+ * @param[out] epoch Pointer to store the resulting epoch
+ * @return ect_status_t
+ */
+ect_status_t ectEpochFromCcsdsCcs(const ect_ccsds_ccs_t* ccs, ect_epoch_t* epoch);
+
+/**
+ * @brief Convert an epoch to a CCSDS CCS time code.
+ *
+ * @details The epoch argument is always an absolute TAI instant. ccs->mode and ccs->fractionDigits
+ * select the calendar variation and resolution and are read before the data fields are written. The
+ * decimal fraction is rounded to the nearest representable digit sequence, with carry into the next
+ * second, leap second or day.
+ *
+ * @warning Calendar years are limited to [1, 9999] range to allow algorithm optimizations.
+
+ * @param[in] epoch Pointer to the input epoch
+ * @param[in,out] ccs Pointer to store the CCS decoded fields, with the predefined widths
+ * @return ect_status_t
+ */
+ect_status_t ectEpochToCcsdsCcs(const ect_epoch_t* epoch, ect_ccsds_ccs_t* ccs);
+
+/**
+ * @brief Construct an epoch from a CCSDS ASCII time code.
+ *
+ * @details The resulting epoch is always an absolute TAI instant. The variation, resolution and
+ * terminator fields must be valid and the calendar fields must form a real UTC date and time. A
+ * leap second is accepted only at its valid position on a leap day.
+ *
+ * @param[in] ascii Pointer to the input CCSDS ASCII decoded fields
+ * @param[out] epoch Pointer to store the resulting epoch
+ * @return ect_status_t
+ */
+ect_status_t ectEpochFromCcsdsAscii(const ect_ccsds_ascii_t* ascii, ect_epoch_t* epoch);
+
+/**
+ * @brief Convert an epoch to a CCSDS ASCII time code.
+ *
+ * @details The epoch argument is always an absolute TAI instant. ascii->mode, ascii->fractionDigits
+ * and ascii->terminator select the variation, resolution and optional Z terminator and are read
+ * before the data fields are written. The decimal fraction is rounded to the nearest representable
+ * digit sequence, with carry into the next second, leap second or day.
+ *
+ * @warning Calendar years are limited to [1, 9999] range to allow algorithm optimizations.
+ *
+ * @param[in] epoch Pointer to the input epoch
+ * @param[in,out] ascii Pointer to store the CCSDS ASCII decoded fields, with the predefined widths
+ * @return ect_status_t
+ */
+ect_status_t ectEpochToCcsdsAscii(const ect_epoch_t* epoch, ect_ccsds_ascii_t* ascii);
+
+/**
+ * @brief Encode a CCSDS CUC time code into a caller-provided buffer.
+ *
+ * @details preamble selects whether the T-field is preceded by the explicit P-field. The P-field is
+ * derived from cuc->coarseOctets and cuc->fineOctets. The T-field stores the coarse count and the
+ * binary fraction as big-endian integers.
+ *
+ * size is the capacity of buffer in bytes. length, when non-NULL, receives the number of bytes
+ * written; no terminator is added. A buffer that is too small returns ECT_STATUS_OUT_OF_RANGE and
+ * is left untouched. The whole structure is validated before anything is written.
+ *
+ * @param[in] cuc Pointer to the input CUC decoded fields
+ * @param[in] preamble Indicate if the preamble must be included in the output bitstream
+ * @param[out] buffer Pointer to the output buffer
+ * @param[in] size Size [bytes] of the provided buffer
+ * @param[out] length Total length [bytes] of the resulting encoded bitstream, can be NULL if not
+ * needed
+ * @return ect_status_t
+ */
+ect_status_t ectCcsdsCucEncode(
+        const ect_ccsds_cuc_t* cuc,
+        const ect_ccsds_preamble_t preamble,
+        uint8_t* buffer,
+        const size_t size,
+        size_t* length);
+
+/**
+ * @brief Decode a CCSDS CUC time code from a buffer.
+ *
+ * @details With ECT_CCSDS_PREAMBLE_EXPLICIT the width fields are read from the P-field and written
+ * to cuc. With ECT_CCSDS_PREAMBLE_IMPLICIT, cuc->coarseOctets and cuc->fineOctets are inputs that
+ * select the T-field layout and are preserved.
+ *
+ * Trailing bytes are allowed. consumed, when non-NULL, receives the number of bytes used. Truncated
+ * input returns ECT_STATUS_OUT_OF_RANGE. An extension octet or the Level 2 epoch returns
+ * ECT_STATUS_UNSUPPORTED_FORMAT; a P-field for a different time code returns
+ * ECT_STATUS_INVALID_ARGUMENT. On failure cuc is left untouched.
+ *
+ * @param[in] buffer Pointer to the input buffer
+ * @param[in] size Size [bytes] of the provided buffer
+ * @param[in] preamble Indicate the preamble presence in the input bitstream
+ * @param[in,out] cuc Pointer to the resulting CUC decoded fields
+ * @param[out] consumed Total length [bytes] of the decoded bitstream, can be NULL if not needed
+ * @return ect_status_t
+ */
+ect_status_t ectCcsdsCucDecode(
+        const uint8_t* buffer,
+        const size_t size,
+        const ect_ccsds_preamble_t preamble,
+        ect_ccsds_cuc_t* cuc,
+        size_t* consumed);
+
+/**
+ * @brief Encode a CCSDS CDS time code into a caller-provided buffer.
+ *
+ * @details preamble selects whether the T-field is preceded by the explicit P-field. The P-field is
+ * derived from cds->dayOctets and cds->subMsOctets. The T-field stores the day count, the
+ * milliseconds of day and the optional submilliseconds as big-endian integers.
+ *
+ * size is the capacity of buffer in bytes. length, when non-NULL, receives the number of bytes
+ * written. A buffer that is too small returns ECT_STATUS_OUT_OF_RANGE and is left untouched. The
+ * whole structure is validated before anything is written.
+ *
+ * @param[in] cds Pointer to the input CDS decoded fields
+ * @param[in] preamble Indicate if the preamble must be included in the output bitstream
+ * @param[out] buffer Pointer to the output buffer
+ * @param[in] size Size [bytes] of the provided buffer
+ * @param[out] length Total length [bytes] of the resulting encoded bitstream, can be NULL if not
+ * needed
+ * @return ect_status_t
+ */
+ect_status_t ectCcsdsCdsEncode(
+        const ect_ccsds_cds_t* cds,
+        const ect_ccsds_preamble_t preamble,
+        uint8_t* buffer,
+        const size_t size,
+        size_t* length);
+
+/**
+ * @brief Decode a CCSDS CDS time code from a buffer.
+ *
+ * @details With ECT_CCSDS_PREAMBLE_EXPLICIT the width fields are read from the P-field and written
+ * to cds. With ECT_CCSDS_PREAMBLE_IMPLICIT, cds->dayOctets and cds->subMsOctets are inputs that
+ * select the T-field layout and are preserved.
+ *
+ * Trailing bytes are allowed. consumed, when non-NULL, receives the number of bytes used. A
+ * truncated T-field or a millisecond or submillisecond value outside its CCSDS range returns
+ * ECT_STATUS_OUT_OF_RANGE. An extension octet or the Level 2 epoch returns
+ * ECT_STATUS_UNSUPPORTED_FORMAT; a reserved P-field value or a P-field for a different time code
+ * returns ECT_STATUS_INVALID_ARGUMENT. On failure cds is left untouched.
+ *
+ * @param[in] buffer Pointer to the input buffer
+ * @param[in] size Size [bytes] of the provided buffer
+ * @param[in] preamble Indicate the preamble presence in the input bitstream
+ * @param[in,out] cds Pointer to the resulting CDS decoded fields
+ * @param[out] consumed Total length [bytes] of the decoded bitstream, can be NULL if not needed
+ * @return ect_status_t
+ */
+ect_status_t ectCcsdsCdsDecode(
+        const uint8_t* buffer,
+        const size_t size,
+        const ect_ccsds_preamble_t preamble,
+        ect_ccsds_cds_t* cds,
+        size_t* consumed);
+
+/**
+ * @brief Encode a CCSDS CCS time code into a caller-provided buffer.
+ *
+ * @details preamble selects whether the T-field is preceded by the explicit P-field. The P-field is
+ * derived from ccs->mode and ccs->fractionDigits. The T-field stores the year, calendar fields,
+ * time fields and optional decimal fraction as BCD segments; the year and the day-of-year variation
+ * use two octets each, while every other segment is one octet.
+ *
+ * size is the capacity of buffer in bytes. length, when non-NULL, receives the number of bytes
+ * written. A buffer that is too small returns ECT_STATUS_OUT_OF_RANGE and is left untouched. The
+ * whole structure is validated before anything is written.
+ *
+ * @param[in] ccs Pointer to the input CCS decoded fields
+ * @param[in] preamble Indicate if the preamble must be included in the output bitstream
+ * @param[out] buffer Pointer to the output buffer
+ * @param[in] size Size [bytes] of the provided buffer
+ * @param[out] length Total length [bytes] of the resulting encoded bitstream, can be NULL if not
+ * needed
+ * @return ect_status_t
+ */
+ect_status_t ectCcsdsCcsEncode(
+        const ect_ccsds_ccs_t* ccs,
+        const ect_ccsds_preamble_t preamble,
+        uint8_t* buffer,
+        const size_t size,
+        size_t* length);
+
+/**
+ * @brief Decode a CCSDS CCS time code from a buffer.
+ *
+ * @details With ECT_CCSDS_PREAMBLE_EXPLICIT the calendar variation and fraction width are read from
+ * the P-field and written to ccs. With ECT_CCSDS_PREAMBLE_IMPLICIT, ccs->mode and
+ * ccs->fractionDigits are inputs that select the T-field layout and are preserved.
+ *
+ * Trailing bytes are allowed. consumed, when non-NULL, receives the number of bytes used. Truncated
+ * input returns ECT_STATUS_OUT_OF_RANGE. A BCD digit greater than nine returns
+ * ECT_STATUS_INVALID_ARGUMENT and an impossible calendar field returns ECT_STATUS_INVALID_CALENDAR.
+ * An extension octet returns ECT_STATUS_UNSUPPORTED_FORMAT; a reserved P-field value or a P-field *
+ * for a different time code returns ECT_STATUS_INVALID_ARGUMENT. On failure ccs is left untouched.
+ *
+ * @param[in] buffer Pointer to the input buffer
+ * @param[in] size Size [bytes] of the provided buffer
+ * @param[in] preamble Indicate the preamble presence in the input bitstream
+ * @param[in,out] ccs Pointer to the resulting CCS decoded fields
+ * @param[out] consumed Total length [bytes] of the decoded bitstream, can be NULL if not needed
+ * @return ect_status_t
+ */
+ect_status_t ectCcsdsCcsDecode(
+        const uint8_t* buffer,
+        const size_t size,
+        const ect_ccsds_preamble_t preamble,
+        ect_ccsds_ccs_t* ccs,
+        size_t* consumed);
+
+/**
+ * @brief Serialize a CCSDS ASCII time code into a caller-provided buffer.
+ *
+ * @details size is the capacity of buffer in bytes and must include room for the trailing NUL.
+ * length, when non-NULL, receives the number of characters written without the NUL. A buffer that
+ * is too small returns ECT_STATUS_OUT_OF_RANGE and is left untouched.
+ *
+ * The whole structure is validated before anything is written, including the field ranges, calendar
+ * date, selected variation and fraction width. The leap second itself is not checked against the
+ * leap-second table; that check happens when the structure is converted to an epoch.
+ *
+ * @param[in] ascii Pointer to the input CCSDS ASCII decoded fields
+ * @param[out] buffer Pointer to the output buffer
+ * @param[in] size Size [bytes] of the provided buffer
+ * @param[out] length Total length [bytes] of the resulting encoded bitstream, can be NULL if not
+ * needed
+ * @return ect_status_t
+ */
+ect_status_t ectCcsdsAsciiFormat(
+        const ect_ccsds_ascii_t* ascii,
+        char* buffer,
+        const size_t size,
+        size_t* length);
+
+/**
+ * @brief Parse a complete CCSDS ASCII time code.
+ *
+ * @details Both full time code variations are accepted:
+ *
+ *     YYYY-MM-DDThh:mm:ss[.d...][Z]
+ *     YYYY-DDDThh:mm:ss[.d...][Z]
+ *
+ * Fraction digits are optional and limited to 12; the Z terminator is optional. The calendar-only
+ * and time-only subsets are rejected.
+ *
+ * Malformed text returns ECT_STATUS_INVALID_ARGUMENT. Text with a valid layout but an impossible
+ * date or time field returns ECT_STATUS_INVALID_CALENDAR. A fraction with more than 12 digits
+ * returns ECT_STATUS_OUT_OF_RANGE. Parsing does not consult the leap-second table; a leap second is
+ * validated when the result is converted to an epoch.
+ *
+ * @param[in] text Pointer to the input buffer
+ * @param[out] ascii Pointer to the resulting CCS decoded fields
+ * @return ect_status_t
+ */
+ect_status_t ectCcsdsAsciiParse(const char* text, ect_ccsds_ascii_t* ascii);
 
 #ifdef __cplusplus
 }
