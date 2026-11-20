@@ -27,6 +27,15 @@ extern "C" {
  * =======================================================================
  */
 
+/** Milliseconds in one SI second. */
+#define ECT_MS_PER_SECOND 1000
+
+/** Microseconds in one SI second. */
+#define ECT_US_PER_SECOND 1000000
+
+/** Nanoseconds in one SI second. */
+#define ECT_NS_PER_SECOND 1000000000
+
 /** Picoseconds in one SI second. */
 #define ECT_PS_PER_SECOND 1000000000000ULL
 
