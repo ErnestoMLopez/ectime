@@ -10,7 +10,9 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(ENABLE_TESTS "Build Google Test suite" OFF)
 option(ENABLE_SANITIZERS "Sanitize main and tests" OFF)
-set(ENABLE_COVERAGE "Add coverage instrumentation" "ENABLE_TESTS=ON AND NOT ENABLE_SANITIZERS")
+
+include(CMakeDependentOption)
+cmake_dependent_option(ENABLE_COVERAGE "Add coverage instrumentation" ON "ENABLE_TESTS;NOT ENABLE_SANITIZERS" OFF)
 
 if(ENABLE_SANITIZERS)
   set(SANITIZE_FLAGS -fsanitize=address,undefined -fno-omit-frame-pointer)
