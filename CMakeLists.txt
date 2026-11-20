@@ -47,7 +47,8 @@ if(ENABLE_TESTS)
       ${LIB_CFLAGS} ${SANITIZE_FLAGS} -D_FORTIFY_SOURCE=0)
   target_link_options(${LIB_NAME}_tests PRIVATE ${SANITIZE_FLAGS} ${COVERAGE_FLAGS})
 
-  add_test(NAME ${LIB_NAME}_tests COMMAND ${LIB_NAME}_tests)
+  include(GoogleTest)
+  gtest_discover_tests(${LIB_NAME}_tests)
 
   if(ENABLE_COVERAGE)
     find_program(GCOVR_PROGRAM gcovr)
