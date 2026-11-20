@@ -167,10 +167,10 @@ typedef struct ect_gnss_time {
  * @see ::ectGnssRolloversFromReference
  */
 typedef struct ect_gnss_rollover {
-    uint8_t gpst;  ///< GPS 1024-week rollovers.
-    uint8_t gst;   ///< Galileo 4096-week rollovers.
-    uint8_t bdt;   ///< BeiDou 8192-week rollovers.
-    uint8_t glot;  ///< GLONASS four-year interval N4, starting at 1.
+    uint32_t gpst;  ///< GPS 1024-week rollovers.
+    uint32_t gst;   ///< Galileo 4096-week rollovers.
+    uint32_t bdt;   ///< BeiDou 8192-week rollovers.
+    uint32_t glot;  ///< GLONASS four-year interval N4, starting at 1.
 } ect_gnss_rollover_t;
 
 /**
