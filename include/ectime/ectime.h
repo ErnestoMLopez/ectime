@@ -148,7 +148,7 @@ typedef struct ect_julian_date {
  */
 typedef struct ect_gnss_time {
     ect_time_scale_t scale;  ///< GNSS time scale.
-    int32_t epoch;           ///< Full week, or full GLOT day.
+    uint32_t epoch;          ///< Full week, or full GLOT day.
     uint64_t psOfEpoch;      ///< Picoseconds within the week or GLOT day.
 } ect_gnss_time_t;
 
