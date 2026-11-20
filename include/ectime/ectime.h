@@ -740,6 +740,158 @@ ect_status_t ectEpochFromJulianDate(
 ect_status_t
 ectEpochToJulianDate(const ect_epoch_t* epoch, const ect_time_scale_t scale, ect_julian_date_t* jd);
 
+/**
+ * @brief Construct an epoch from an unambiguous GNSS time.
+ *
+ * @details The resulting epoch is always an absolute TAI instant. The GNSS time shall be expressed
+ * in its absolute epoch count (week/day for GPST-GST-BDT/GLOT, respectively). For GLOT leap seconds
+ * are handled increasing the valid range of the psOfEpoch field.
+ *
+ * @param[in] gnss Pointer to the input unambiguous GNSS time
+ * @param[out] epoch Pointer to store the resulting epoch
+ * @retval ECT_STATUS_NULL_ARGUMENT if gnss or epoch are NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if gnss is not normalized
+ * @retval ECT_STATUS_OUT_OF_RANGE if gnss->scale is GLOT and the table lookup failed
+ * @retval ECT_STATUS_OUT_OF_RANGE if the date is before the scale origin
+ * @retval ECT_STATUS_OVERFLOW if the resulting epoch exceeds the mjd field width
+ * @retval ECT_STATUS_UNSUPPORTED_SCALE if the time scale is not a GNSS or unknown.
+ * @retval ECT_STATUS_OK otherwise
+ */
+ect_status_t ectEpochFromGnss(const ect_gnss_time_t* gnss, ect_epoch_t* epoch);
+
+/**
+ * @brief Convert an epoch to an unambiguous GNSS time in a scale.
+ *
+ * @details The epoch argument is always an absolute TAI instant, scale selects the GNSS time scale
+ * representation of the output.
+ *
+ * @param[in] epoch Pointer to the input epoch
+ * @param[in] scale Identifier of the time scale in which the GNSS fields must be expressed
+ * @param[out] gnss Pointer to store the GNSS time
+ * @retval ECT_STATUS_NULL_ARGUMENT if epoch or gnss are NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if epoch is not normalized
+ * @retval ECT_STATUS_OUT_OF_RANGE if scale is GLOT and the table lookup failed
+ * @retval ECT_STATUS_OUT_OF_RANGE if the date is before the scale origin
+ * @retval ECT_STATUS_UNSUPPORTED_SCALE if the time scale is not a GNSS or unknown.
+ * @retval ECT_STATUS_OK otherwise
+ */
+ect_status_t
+ectEpochToGnss(const ect_epoch_t* epoch, const ect_time_scale_t scale, ect_gnss_time_t* gnss);
+
+/**
+ * @brief Convert between GNSS scales through absolute TAI.
+ *
+ * @details This is a convinience wrapper to perform a source->tai tai->target chained conversion.
+ *
+ * @param[in] source Pointer to the input GNSS time
+ * @param[in] target Identifier of the time scale in which the GNSS fields must be expressed
+ * @param[out] result Pointer to store the GNSS time
+ * @retval ECT_STATUS_NULL_ARGUMENT if source or result are NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if source is not normalized
+ * @retval ECT_STATUS_OUT_OF_RANGE if source->scale or target are GLOT and the table lookup failed
+ * @retval ECT_STATUS_OUT_OF_RANGE if the date is before the target scale origin
+ * @retval ECT_STATUS_OK otherwise
+ */
+ect_status_t ectGnssToGnss(
+        const ect_gnss_time_t* source,
+        const ect_time_scale_t target,
+        ect_gnss_time_t* result);
+
+/**
+ * @brief Construct a GNSS time from an encoded epoch and explicit rollovers.
+ *
+ * @details This interface is useful for constructing an unambiguous GNSS time when knowing the
+ * GNSS era data from external sources, e.g. from default values obtained at compile time. The
+ * rollover state selects a fixed era, so it must belong to the same era as the transmitted data.
+ *
+ * For GPST, GST and BDT, psOfEpoch is in [0, ECT_PS_PER_WEEK), encodedEpoch is the transmitted week
+ * number in [0, 1024), [0, 4096) or [0, 8192). It is combined with the corresponding rollover count
+ * from rollovers:
+ *
+ *     fullEpoch = rollover * modulus + encodedEpoch
+ *
+ * For GLOT, psOfEpoch is in [0, ECT_PS_PER_DAY/ECT_PS_PER_DAY+-ECT_PS_PER_SECOND) depending on a
+ * leap second presence and sign, encodedEpoch is the GLONASS day NA in [1, 1461] and
+ * rollovers->glot is the four-year cycle N4 starting at 1:
+ *
+ *     fullEpoch = (N4 - 1) * 1461 + (NA - 1)
+ *
+ * @param[in] scale Identifier of the time scale in which the GNSS fields must be expressed
+ * @param[in] encodedEpoch GPST/GST/BDT week in modulo form, GLOT NA 4-year interval day
+ * @param[in] psOfEpoch Picoseconds in week/day in [0, LOD [ps])
+ * @param[in] rollovers Pointer to a rollover count lookup table
+ * @param[out] gnss Pointer to store the resulting GNSS time
+ * @retval ECT_STATUS_NULL_ARGUMENT if rollovers or gnss are NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if the input encoded data is not normalized
+ * @retval ECT_STATUS_OUT_OF_RANGE if scale is GLOT and the table lookup failed
+ * @retval ECT_STATUS_UNSUPPORTED_SCALE if the time scale is not a GNSS or unknown.
+ * @retval ECT_STATUS_OK otherwise
+ */
+ect_status_t ectGnssTimeFromEncodedWithRollovers(
+        const ect_time_scale_t scale,
+        const uint32_t encodedEpoch,
+        const uint64_t psOfEpoch,
+        const ect_gnss_rollover_t* rollovers,
+        ect_gnss_time_t* gnss);
+
+/**
+ * @brief Construct a GNSS time from an encoded epoch bounded by a reference epoch.
+ *
+ * @details This interface is useful for constructing an unambiguous GNSS time when knowing the
+ * GNSS era data from another internal source, e.g. from an already disambiguated receiver time. The
+ * reference selects the rollover era: the result is the full week or GLOT day congruent with
+ * encodedEpoch that is closest to reference->epoch. Exact half-modulus ties select the later full
+ * epoch. reference->scale determines both the interpretation of encodedEpoch and the scale of the
+ * result, so the reference must be in the same scale as the encoded message.
+ *
+ * Only reference->scale and reference->epoch are used; reference->psOfEpoch is ignored. For
+ * reliable resolution the reference must be within half a rollover period of the transmitted epoch:
+ * about 512 weeks for GPST, 2048 weeks for GST, 4096 weeks for BDT and 730.5 days for GLOT.
+ *
+ * The input encoded data must be normalized to the corresponding length of day. Values that would
+ * carry into an adjacent week or day are rejected and are not normalized.
+ *
+ * @see ectGnssTimeFromEncodedWithRollovers
+ *
+ * @param[in] reference Pointer to the reference epoch used to disambiguate the encoded epoch
+ * @param[in] encodedEpoch GPST/GST/BDT week in modulo form, GLOT NA 4-year interval day
+ * @param[in] psOfEpoch Picoseconds in week/day in [0, LOD [ps])
+ * @param[out] gnss Pointer to store the resulting GNSS time
+ * @retval ECT_STATUS_NULL_ARGUMENT if reference or gnss are NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if reference is not normalized
+ * @retval ECT_STATUS_OUT_OF_RANGE if the input encoded data is not normalized
+ * @retval ECT_STATUS_OUT_OF_RANGE if scale is GLOT and the table lookup failed
+ * @retval ECT_STATUS_UNSUPPORTED_SCALE if the time scale is not a GNSS or unknown.
+ * @retval ECT_STATUS_OK otherwise
+ */
+ect_status_t ectGnssTimeFromEncodedBounded(
+        const ect_gnss_time_t* reference,
+        const uint32_t encodedEpoch,
+        const uint64_t psOfEpoch,
+        ect_gnss_time_t* gnss);
+
+
+/**
+ * @brief Derive GNSS rollover state from an absolute TAI reference epoch.
+ *
+ * @details The reference is converted to each GNSS scale and the era containing it is stored: gpst
+ * = week / 1024, gst = week / 4096, bdt = week / 8192 and glotN4 = day / 1461 + 1. The reference
+ * time within the week or day is ignored.
+ *
+ * A scale whose origin is later than the reference is reported with its first era (gpst/gst/bdt =
+ * 0, glotN4 = 1), because GNSS time before the origin is not representable and this is the nearest
+ * valid era.
+ *
+ * @param[in] reference Pointer to the reference epoch
+ * @param[out] rollovers Pointer to store the rollover lookup table
+ * @retval ECT_STATUS_NULL_ARGUMENT if reference or rollovers are NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if reference is not normalized
+ * @retval ECT_STATUS_OK otherwise
+ */
+ect_status_t ectGnssRolloversFromReference(
+        const ect_epoch_t* reference,
+        ect_gnss_rollover_t* rollovers);
+
 #ifdef __cplusplus
 }
 #endif
