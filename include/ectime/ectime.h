@@ -417,11 +417,13 @@ ect_status_t ectDurationToSeconds(const ect_duration_t* duration, double* second
 /**
  * @brief Normalize a duration structure.
  *
- * @details This funtion is only needed when performing manual operations over duration data types.
- * Durations outputs of library calls are always normalized.
+ * @details This ensures that the psOfDay field is in range [0, ECT_PS_PER_DAY). Note that this
+ * funtion is only needed when performing manual operations over duration data types. Durations
+ * outputs of library calls are always normalized.
  *
  * @param[in,out] duration Pointer to the duration to normalize
  * @retval ECT_STATUS_NULL_ARGUMENT if duration is NULL
+ * @retval ECT_STATUS_OVERFLOW if the resulting normalized duration exceeds the days field width
  * @retval ECT_STATUS_OK otherwise
  */
 ect_status_t ectDurationNormalize(ect_duration_t* duration);
@@ -478,6 +480,146 @@ ect_status_t ectDurationNeg(const ect_duration_t* duration, ect_duration_t* resu
  * @retval ECT_STATUS_OK otherwise
  */
 ect_status_t ectDurationComp(const ect_duration_t* a, const ect_duration_t* b, int* result);
+
+
+/**
+ * @brief Construct an epoch from an MJD day and picoseconds of day in a time scale.
+ *
+ * @details The resulting epoch is always an absolute TAI instant. The input must be canonical for
+ * the given time scale: psOfDay addresses an instant inside the day (the valid range depends on the
+ * time scale and if its a leap second day) and is never normalized:
+ * - ECT_SCALE_TAI and ECT_SCALE_TT accept psOfDay in [0, ECT_PS_PER_DAY).
+ * - ECT_SCALE_GPST, ECT_SCALE_GST and ECT_SCALE_BDT accept psOfDay in [0, ECT_PS_PER_DAY) and
+ *   reject dates before their scale origin (MJD 44244, 51412 and 53736, respectively).
+ * - ECT_SCALE_UTC and ECT_SCALE_GLOT accept psOfDay in the range of the day length in effect. GLOT
+ *   also rejects dates before its scale origin (MJD 50083).
+ * - ECT_SCALE_UT1 depends on an observed dUT1 so is not supported in this interface.
+ *
+ * Note that the input triplet is not stored together. This is a deliberate design choice to
+ * prevent missuse of epoch objects, emphasizing that they are always expressed in TAI scale.
+ *
+ * @param[in] scale Identifier of the time scale to interpret the input
+ * @param[in] mjd Modified Julian Day in the given scale
+ * @param[in] psOfDay Picoseconds of day for the given scale in [0, LOD [ps])
+ * @param[out] epoch Pointer to store the resulting epoch
+ * @retval ECT_STATUS_NULL_ARGUMENT if epoch is NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if psOfDay is not in the valid range
+ * @retval ECT_STATUS_OUT_OF_RANGE if scale is a GNSS time and the date is before its origin
+ * @retval ECT_STATUS_OUT_OF_RANGE if scale presents leap seconds and the table lookup failed
+ * @retval ECT_STATUS_OVERFLOW if the resulting epoch exceeds the mjd field width
+ * @retval ECT_STATUS_OK otherwise
+ */
+ect_status_t ectEpochFromMjd(
+        const ect_time_scale_t scale,
+        const int32_t mjd,
+        const uint64_t psOfDay,
+        ect_epoch_t* epoch);
+
+/**
+ * @brief Convert an epoch to an MJD day and picoseconds of day in a time scale.
+ *
+ * @details The epoch argument is always an absolute TAI instant. The output pair is canonical for
+ * the given time scale: psOfDay is always lower than the length of that day in the selected scale:
+ * - ECT_SCALE_TAI and ECT_SCALE_TT produce psOfDay in [0, ECT_PS_PER_DAY).
+ * - ECT_SCALE_GPST, ECT_SCALE_GST and ECT_SCALE_BDT produce psOfDay in [0, ECT_PS_PER_DAY), and
+ *   reject dates before their scale origin (MJD 44244, 51412 and 53736) respectively.
+ * - ECT_SCALE_UTC and ECT_SCALE_GLOT present leap seconds, so psOfDay is in [0, ECT_PS_PER_DAY),
+ *   [0, ECT_PS_PER_DAY+ECT_PS_PER_SECOND) or [0, ECT_PS_PER_DAY-ECT_PS_PER_SECOND), depending on
+ *   the presence or not of a leap second and its sign. GLOT also rejects dates before its scale
+ *   origin (MJD 50083).
+ * - ECT_SCALE_UT1 depends on an observed dUT1, so is not supported in this interface.
+ *
+ * The conversion is lossless, so an exact 1 ps round trip through ectEpochFromMjd() is guaranteed.
+ *
+ * Note that the output duple and the time scale are not stored together. This is a deliberate
+ * design choice to prevent missuse of epoch objects, emphasizing that they are always expressed
+ * in TAI scale.
+ *
+ * @param[in] epoch Pointer to the input epoch to convert
+ * @param[in] scale Identifier of the time scale in which the MJD+psOfDay must be expressed
+ * @param[out] mjd Modified Julian Day in the given scale
+ * @param[out] psOfDay Picoseconds of day for the given scale in [0, LOD [ps])
+ * @retval ECT_STATUS_NULL_ARGUMENT if epoch, mjd or psOfDay are NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if epoch is not normalized
+ * @retval ECT_STATUS_OUT_OF_RANGE if scale is a GNSS time and the date is before its origin
+ * @retval ECT_STATUS_OUT_OF_RANGE if scale presents leap seconds and the table lookup failed
+ * @retval ECT_STATUS_OVERFLOW if the resulting MJD exceeds the mjd type width
+ * @retval ECT_STATUS_OK otherwise
+ */
+ect_status_t ectEpochToMjd(
+        const ect_epoch_t* epoch,
+        const ect_time_scale_t scale,
+        int32_t* mjd,
+        uint64_t* psOfDay);
+
+/**
+ * @brief Normalize an epoch in place.
+ *
+ * @details This ensures that the psOfDay field is in range [0, ECT_PS_PER_DAY). This funtion is
+ * only needed when performing manual operations over epoch data types. Epoch outputs of library
+ * calls are always normalized.
+ *
+ * @param epoch Pointer to the epoch to normalize
+ * @retval ECT_STATUS_NULL_ARGUMENT if epoch is NULL
+ * @retval ECT_STATUS_OVERFLOW if the resulting epoch exceeds the mjd field width
+ * @retval ECT_STATUS_OK otherwise
+ */
+ect_status_t ectEpochNormalize(ect_epoch_t* epoch);
+
+/**
+ * @brief Add a duration to an epoch: r = e + d.
+ *
+ * @param[in] epoch Pointer to the initial epoch
+ * @param[in] duration Pointer to the duration to add
+ * @param[out] result Pointer to store the resulting epoch
+ * @retval ECT_STATUS_NULL_ARGUMENT if epoch, duration or result are NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if epoch or duration are not normalized
+ * @retval ECT_STATUS_OVERFLOW if the resulting epoch exceeds the mjd field width
+ * @retval ECT_STATUS_OK otherwise
+ */
+ect_status_t
+ectEpochAdd(const ect_epoch_t* epoch, const ect_duration_t* duration, ect_epoch_t* result);
+
+/**
+ * @brief Subtract a duration from an epoch: r = e - d.
+ *
+ * @param[in] epoch Pointer to the initial epoch
+ * @param[in] duration Pointer to the duration to subtract
+ * @param[out] result Pointer to store the resulting epoch
+ * @retval ECT_STATUS_NULL_ARGUMENT if epoch, duration or result are NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if epoch or duration are not normalized
+ * @retval ECT_STATUS_OVERFLOW if the resulting epoch exceeds the mjd field width
+ * @retval ECT_STATUS_OK otherwise
+ */
+ect_status_t
+ectEpochSub(const ect_epoch_t* epoch, const ect_duration_t* duration, ect_epoch_t* result);
+
+/**
+ * @brief Calculate the difference between two epochs as a duration: r = m - s.
+ *
+ * @param[in] minuend Pointer to the minuend epoch
+ * @param[in] subtrahend Pointer to the subtrahend epoch
+ * @param[out] result Pointer to store the resulting duration
+ * @retval ECT_STATUS_NULL_ARGUMENT if minuend, subtrahend or result are NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if minuend or subtrahend are not normalized
+ * @retval ECT_STATUS_OVERFLOW if the resulting epoch exceeds the mjd field width
+ * @retval ECT_STATUS_OK otherwise
+ */
+ect_status_t
+ectEpochDiff(const ect_epoch_t* minuend, const ect_epoch_t* subtrahend, ect_duration_t* result);
+
+/**
+ * @brief Compare two epochs.
+ *
+ * @param[in] a Pointer to the first epoch
+ * @param[in] b Pointer to the second epoch
+ * @param[out] result Pointer to store the comparation result: -1, 0 or 1 when a is earlier, equal
+ * to or later than b.
+ * @retval ECT_STATUS_NULL_ARGUMENT if a, b or result are NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if a or b are not normalized
+ * @retval ECT_STATUS_OK otherwise
+ */
+ect_status_t ectEpochComp(const ect_epoch_t* a, const ect_epoch_t* b, int* result);
 
 #ifdef __cplusplus
 }
