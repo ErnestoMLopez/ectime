@@ -17,6 +17,7 @@ protected:
 TEST_F(DurationTest, NullArguments)
 {
     ect_duration_t duration, duration2, result;
+    int comparison;
     double seconds;
     int32_t days;
     uint64_t ps_of_day;
@@ -28,9 +29,18 @@ TEST_F(DurationTest, NullArguments)
     ASSERT_EQ(ectDurationToParts(NULL, &days, &ps_of_day), ECT_STATUS_NULL_ARGUMENT);
     ASSERT_EQ(ectDurationToParts(&duration, NULL, &ps_of_day), ECT_STATUS_NULL_ARGUMENT);
     ASSERT_EQ(ectDurationToParts(&duration, &days, NULL), ECT_STATUS_NULL_ARGUMENT);
+    ASSERT_EQ(ectDurationNormalize(NULL), ECT_STATUS_NULL_ARGUMENT);
     ASSERT_EQ(ectDurationAdd(NULL, &duration2, &result), ECT_STATUS_NULL_ARGUMENT);
     ASSERT_EQ(ectDurationAdd(&duration, NULL, &result), ECT_STATUS_NULL_ARGUMENT);
     ASSERT_EQ(ectDurationAdd(&duration, &duration2, NULL), ECT_STATUS_NULL_ARGUMENT);
+    ASSERT_EQ(ectDurationSub(NULL, &duration2, &result), ECT_STATUS_NULL_ARGUMENT);
+    ASSERT_EQ(ectDurationSub(&duration, NULL, &result), ECT_STATUS_NULL_ARGUMENT);
+    ASSERT_EQ(ectDurationSub(&duration, &duration2, NULL), ECT_STATUS_NULL_ARGUMENT);
+    ASSERT_EQ(ectDurationNeg(NULL, &result), ECT_STATUS_NULL_ARGUMENT);
+    ASSERT_EQ(ectDurationNeg(&duration, NULL), ECT_STATUS_NULL_ARGUMENT);
+    ASSERT_EQ(ectDurationComp(NULL, &duration2, &comparison), ECT_STATUS_NULL_ARGUMENT);
+    ASSERT_EQ(ectDurationComp(&duration, NULL, &comparison), ECT_STATUS_NULL_ARGUMENT);
+    ASSERT_EQ(ectDurationComp(&duration, &duration2, NULL), ECT_STATUS_NULL_ARGUMENT);
 }
 
 TEST(DurationInternalTest, DurationValidateMinMaxSuccess)
@@ -247,4 +257,345 @@ TEST_F(DurationTest, DurationNormalizeOverflow)
     duration.days    = INT32_MAX;
     duration.psOfDay = 2 * ECT_PS_PER_DAY;
     ASSERT_EQ(ectDurationNormalize(&duration), ECT_STATUS_OVERFLOW);
+}
+
+TEST_F(DurationTest, DurationAddSuccess)
+{
+    ect_duration_t a, b, result;
+
+    // Positive day carry
+    a.days    = 0;
+    a.psOfDay = ECT_PS_PER_DAY - 1;
+    b.days    = 0;
+    b.psOfDay = 1;
+    ASSERT_EQ(ectDurationAdd(&a, &b, &result), ECT_STATUS_OK);
+    test_expect_duration(result, 1, 0);
+
+    // Negative durations: -1ps + -1ps = -2ps
+    a.days    = -1;
+    a.psOfDay = ECT_PS_PER_DAY - 1;
+    b.days    = -1;
+    b.psOfDay = ECT_PS_PER_DAY - 1;
+    ASSERT_EQ(ectDurationAdd(&a, &b, &result), ECT_STATUS_OK);
+    test_expect_duration(result, -1, ECT_PS_PER_DAY - 2);
+
+    // Negative durations with negative day carry: (-1day-1ps) + (-2days-2ps) = -3days-3ps
+    a.days    = -2;
+    a.psOfDay = ECT_PS_PER_DAY - 1;
+    b.days    = -3;
+    b.psOfDay = ECT_PS_PER_DAY - 2;
+    ASSERT_EQ(ectDurationAdd(&a, &b, &result), ECT_STATUS_OK);
+    test_expect_duration(result, -4, ECT_PS_PER_DAY - 3);
+
+    // Durations cancels: (-1day-1ps) + (1day+1ps) = 0
+    a.days    = -2;
+    a.psOfDay = ECT_PS_PER_DAY - 1;
+    b.days    = 1;
+    b.psOfDay = 1;
+    ASSERT_EQ(ectDurationAdd(&a, &b, &result), ECT_STATUS_OK);
+    test_expect_duration(result, 0, 0);
+
+    // Different signs but no carrying
+    a.days    = 1;
+    a.psOfDay = 0;
+    b.days    = -1;
+    b.psOfDay = ECT_PS_PER_DAY - 1;
+    ASSERT_EQ(ectDurationAdd(&a, &b, &result), ECT_STATUS_OK);
+    test_expect_duration(result, 0, ECT_PS_PER_DAY - 1);
+
+    a.days    = -2;
+    a.psOfDay = 5;
+    b.days    = 0;
+    b.psOfDay = 10;
+    ASSERT_EQ(ectDurationAdd(&a, &b, &result), ECT_STATUS_OK);
+    test_expect_duration(result, -2, 15);
+}
+
+TEST_F(DurationTest, DurationAddOverflow)
+{
+    ect_duration_t a, b, result;
+
+    // Minimum overflow
+    a.days    = INT32_MAX;
+    a.psOfDay = ECT_PS_PER_DAY - 1;
+    b.days    = 0;
+    b.psOfDay = 1;
+    ASSERT_EQ(ectDurationAdd(&a, &b, &result), ECT_STATUS_OVERFLOW);
+
+    a.days    = INT32_MIN;
+    a.psOfDay = 0;
+    b.days    = -1;
+    b.psOfDay = ECT_PS_PER_DAY - 1;
+    ASSERT_EQ(ectDurationAdd(&a, &b, &result), ECT_STATUS_OVERFLOW);
+
+    // Maximum overflow
+    a.days    = INT32_MAX;
+    a.psOfDay = ECT_PS_PER_DAY - 1;
+    b.days    = INT32_MAX;
+    b.psOfDay = ECT_PS_PER_DAY - 1;
+    ASSERT_EQ(ectDurationAdd(&a, &b, &result), ECT_STATUS_OVERFLOW);
+
+    a.days    = INT32_MIN;
+    a.psOfDay = 0;
+    b.days    = INT32_MIN;
+    b.psOfDay = 0;
+    ASSERT_EQ(ectDurationAdd(&a, &b, &result), ECT_STATUS_OVERFLOW);
+}
+
+TEST_F(DurationTest, DurationAddUnnormalized)
+{
+    ect_duration_t a, b, result;
+
+    a.days    = 0;
+    a.psOfDay = ECT_PS_PER_DAY;
+    b.days    = 0;
+    b.psOfDay = 1;
+    ASSERT_EQ(ectDurationAdd(&a, &b, &result), ECT_STATUS_OUT_OF_RANGE);
+
+    a.days    = 0;
+    a.psOfDay = 1;
+    b.days    = 0;
+    b.psOfDay = ECT_PS_PER_DAY;
+    ASSERT_EQ(ectDurationAdd(&a, &b, &result), ECT_STATUS_OUT_OF_RANGE);
+}
+
+TEST_F(DurationTest, DurationSubSuccess)
+{
+    ect_duration_t a, b, result;
+
+    // Zero - positive
+    a.days    = 0;
+    a.psOfDay = 0;
+    b.days    = 0;
+    b.psOfDay = 1;
+    ASSERT_EQ(ectDurationSub(&a, &b, &result), ECT_STATUS_OK);
+    test_expect_duration(result, -1, ECT_PS_PER_DAY - 1);
+
+    // Zero - negative
+    a.days    = 0;
+    a.psOfDay = 0;
+    b.days    = -1;
+    b.psOfDay = ECT_PS_PER_DAY - 1;
+    ASSERT_EQ(ectDurationSub(&a, &b, &result), ECT_STATUS_OK);
+    test_expect_duration(result, 0, 1);
+
+    // Negative - positive without carry: (-1ps) - (-1ps) = -2ps
+    a.days    = -1;
+    a.psOfDay = ECT_PS_PER_DAY - 1;
+    b.days    = 0;
+    b.psOfDay = 1;
+    ASSERT_EQ(ectDurationSub(&a, &b, &result), ECT_STATUS_OK);
+    test_expect_duration(result, -1, ECT_PS_PER_DAY - 2);
+
+    // Negative - positive with carry: (-2days) - 1ps = -2days-1ps
+    a.days    = -2;
+    a.psOfDay = 0;
+    b.days    = 0;
+    b.psOfDay = 1;
+    ASSERT_EQ(ectDurationSub(&a, &b, &result), ECT_STATUS_OK);
+    test_expect_duration(result, -3, ECT_PS_PER_DAY - 1);
+
+    // Negative - negative with carry: (-2ps) - (-1ps) = -1ps
+    a.days    = -1;
+    a.psOfDay = ECT_PS_PER_DAY - 2;
+    b.days    = -1;
+    b.psOfDay = ECT_PS_PER_DAY - 1;
+    ASSERT_EQ(ectDurationSub(&a, &b, &result), ECT_STATUS_OK);
+    test_expect_duration(result, -1, ECT_PS_PER_DAY - 1);
+
+    // Negative - positive = whole negative day: -1ps - (1day-1ps) = -1day
+    a.days    = -1;
+    a.psOfDay = ECT_PS_PER_DAY - 1;
+    b.days    = 0;
+    b.psOfDay = ECT_PS_PER_DAY - 1;
+    ASSERT_EQ(ectDurationSub(&a, &b, &result), ECT_STATUS_OK);
+    test_expect_duration(result, -1, 0);
+
+    // Durations cancels
+    a.days    = -1;
+    a.psOfDay = 0;
+    b.days    = -1;
+    b.psOfDay = 0;
+    ASSERT_EQ(ectDurationSub(&a, &b, &result), ECT_STATUS_OK);
+    test_expect_duration(result, 0, 0);
+
+    a.days    = -1;
+    a.psOfDay = ECT_PS_PER_DAY - 1;
+    b.days    = -1;
+    b.psOfDay = ECT_PS_PER_DAY - 1;
+    ASSERT_EQ(ectDurationSub(&a, &b, &result), ECT_STATUS_OK);
+    test_expect_duration(result, 0, 0);
+}
+
+TEST_F(DurationTest, DurationSubOverflow)
+{
+    ect_duration_t a, b, result;
+
+    // Minimum overflow
+    a.days    = INT32_MAX;
+    a.psOfDay = ECT_PS_PER_DAY - 1;
+    b.days    = -1;
+    b.psOfDay = ECT_PS_PER_DAY - 1;
+    ASSERT_EQ(ectDurationSub(&a, &b, &result), ECT_STATUS_OVERFLOW);
+
+    a.days    = INT32_MIN;
+    a.psOfDay = 0;
+    b.days    = 0;
+    b.psOfDay = 1;
+    ASSERT_EQ(ectDurationSub(&a, &b, &result), ECT_STATUS_OVERFLOW);
+
+    // Maximum overflow
+    a.days    = INT32_MAX;
+    a.psOfDay = ECT_PS_PER_DAY - 1;
+    b.days    = INT32_MIN;
+    b.psOfDay = 0;
+    ASSERT_EQ(ectDurationSub(&a, &b, &result), ECT_STATUS_OVERFLOW);
+
+    a.days    = INT32_MIN;
+    a.psOfDay = 0;
+    b.days    = INT32_MAX;
+    b.psOfDay = ECT_PS_PER_DAY - 1;
+    ASSERT_EQ(ectDurationSub(&a, &b, &result), ECT_STATUS_OVERFLOW);
+}
+
+TEST_F(DurationTest, DurationSubUnnormalized)
+{
+    ect_duration_t a, b, result;
+
+    a.days    = 0;
+    a.psOfDay = ECT_PS_PER_DAY;
+    b.days    = 0;
+    b.psOfDay = 1;
+    ASSERT_EQ(ectDurationSub(&a, &b, &result), ECT_STATUS_OUT_OF_RANGE);
+
+    a.days    = 0;
+    a.psOfDay = 1;
+    b.days    = 0;
+    b.psOfDay = ECT_PS_PER_DAY;
+    ASSERT_EQ(ectDurationSub(&a, &b, &result), ECT_STATUS_OUT_OF_RANGE);
+}
+
+TEST_F(DurationTest, DurationNegSuccess)
+{
+    ect_duration_t a, result;
+
+    a.days    = -1;
+    a.psOfDay = ECT_PS_PER_DAY - 1;
+    ASSERT_EQ(ectDurationNeg(&a, &result), ECT_STATUS_OK);
+    test_expect_duration(result, 0, 1);
+
+    a.days    = 0;
+    a.psOfDay = 1;
+    ASSERT_EQ(ectDurationNeg(&a, &result), ECT_STATUS_OK);
+    test_expect_duration(result, -1, ECT_PS_PER_DAY - 1);
+
+    a.days    = -2;
+    a.psOfDay = 5;
+    ASSERT_EQ(ectDurationNeg(&a, &result), ECT_STATUS_OK);
+    test_expect_duration(result, 1, ECT_PS_PER_DAY - 5);
+
+    a.days    = 2;
+    a.psOfDay = 5;
+    ASSERT_EQ(ectDurationNeg(&a, &result), ECT_STATUS_OK);
+    test_expect_duration(result, -3, ECT_PS_PER_DAY - 5);
+
+    a.days    = INT32_MIN;
+    a.psOfDay = 5;
+    ASSERT_EQ(ectDurationNeg(&a, &result), ECT_STATUS_OK);
+    test_expect_duration(result, INT32_MAX, ECT_PS_PER_DAY - 5);
+
+    a.days    = INT32_MAX;
+    a.psOfDay = 5;
+    ASSERT_EQ(ectDurationNeg(&a, &result), ECT_STATUS_OK);
+    test_expect_duration(result, INT32_MIN, ECT_PS_PER_DAY - 5);
+}
+
+TEST_F(DurationTest, DurationNegOverflow)
+{
+    ect_duration_t a, result;
+
+    // Negation can only overflow with negative input
+    a.days    = INT32_MIN;
+    a.psOfDay = 0;
+    ASSERT_EQ(ectDurationNeg(&a, &result), ECT_STATUS_OVERFLOW);
+}
+
+TEST_F(DurationTest, DurationNegUnnormalized)
+{
+    ect_duration_t a, result;
+
+    a.days    = 0;
+    a.psOfDay = ECT_PS_PER_DAY;
+    ASSERT_EQ(ectDurationNeg(&a, &result), ECT_STATUS_OUT_OF_RANGE);
+}
+
+TEST_F(DurationTest, DurationCompSuccess)
+{
+    ect_duration_t a, b;
+    int comparison;
+
+    // Comparison orders negative, zero and positive durations.
+    b.days    = 0;
+    b.psOfDay = 0;
+
+    ASSERT_EQ(ectDurationComp(&b, &b, &comparison), ECT_STATUS_OK);
+    EXPECT_EQ(comparison, 0);
+
+    a.days    = -1;
+    a.psOfDay = ECT_PS_PER_DAY - 1;
+    ASSERT_EQ(ectDurationComp(&a, &b, &comparison), ECT_STATUS_OK);
+    EXPECT_EQ(comparison, -1);
+
+    a.days    = 1;
+    a.psOfDay = 0;
+    ASSERT_EQ(ectDurationComp(&a, &b, &comparison), ECT_STATUS_OK);
+    EXPECT_EQ(comparison, 1);
+
+    // Comparison of positive durations
+    a.days    = 2;
+    a.psOfDay = 5;
+    b.days    = 1;
+    b.psOfDay = 0;
+    ASSERT_EQ(ectDurationComp(&a, &b, &comparison), ECT_STATUS_OK);
+    EXPECT_EQ(comparison, 1);
+
+    a.days    = 1;
+    a.psOfDay = ECT_PS_PER_DAY - 1;
+    b.days    = 1;
+    b.psOfDay = ECT_PS_PER_DAY - 2;
+    ASSERT_EQ(ectDurationComp(&a, &b, &comparison), ECT_STATUS_OK);
+    EXPECT_EQ(comparison, 1);
+
+    // Comparison of negative durations
+    a.days    = -2;
+    a.psOfDay = 5;
+    b.days    = -1;
+    b.psOfDay = 0;
+    ASSERT_EQ(ectDurationComp(&a, &b, &comparison), ECT_STATUS_OK);
+    EXPECT_EQ(comparison, -1);
+
+    a.days    = -1;
+    a.psOfDay = ECT_PS_PER_DAY - 1;
+    b.days    = -1;
+    b.psOfDay = ECT_PS_PER_DAY - 2;
+    ASSERT_EQ(ectDurationComp(&a, &b, &comparison), ECT_STATUS_OK);
+    EXPECT_EQ(comparison, 1);
+}
+
+TEST_F(DurationTest, DurationCompUnnormalized)
+{
+    ect_duration_t a, b;
+    int comparison;
+
+    a.days    = 0;
+    a.psOfDay = ECT_PS_PER_DAY;
+    b.days    = 0;
+    b.psOfDay = 1;
+    ASSERT_EQ(ectDurationComp(&a, &b, &comparison), ECT_STATUS_OUT_OF_RANGE);
+
+    a.days    = 0;
+    a.psOfDay = 1;
+    b.days    = 0;
+    b.psOfDay = ECT_PS_PER_DAY;
+    ASSERT_EQ(ectDurationComp(&a, &b, &comparison), ECT_STATUS_OUT_OF_RANGE);
 }
