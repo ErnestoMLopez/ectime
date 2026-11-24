@@ -1,22 +1,12 @@
 #include <gtest/gtest.h>
 
+#include "test_ectime.hpp"
+
 #include "../src/ectimeinternal.h"
 #include "ectime/ectime.h"
 
-class EpochTest : public testing::Test {
-protected:
-    void test_expect_duration(ect_duration_t& duration, int32_t days, uint64_t ps_of_day)
-    {
-        EXPECT_EQ(duration.days, days);
-        EXPECT_EQ(duration.psOfDay, ps_of_day);
-    }
 
-    void test_expect_epoch(ect_epoch_t& epoch, int32_t mjd, uint64_t ps_of_day)
-    {
-        EXPECT_EQ(epoch.mjd, mjd);
-        EXPECT_EQ(epoch.psOfDay, ps_of_day);
-    }
-};
+class EpochTest : public EctimeTest, public testing::Test { };
 
 TEST_F(EpochTest, NullArguments)
 {

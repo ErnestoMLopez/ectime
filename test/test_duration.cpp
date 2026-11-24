@@ -1,18 +1,13 @@
 #include <gtest/gtest.h>
 #include <stddef.h>
 
-#include "ectime/ectime.h"
+#include "test_ectime.hpp"
 
 #include "../src/ectimeinternal.h"
+#include "ectime/ectime.h"
 
-class DurationTest : public testing::Test {
-protected:
-    void test_expect_duration(ect_duration_t& duration, int32_t days, uint64_t ps_of_day)
-    {
-        EXPECT_EQ(duration.days, days);
-        EXPECT_EQ(duration.psOfDay, ps_of_day);
-    }
-};
+
+class DurationTest : public EctimeTest, public testing::Test { };
 
 TEST_F(DurationTest, NullArguments)
 {

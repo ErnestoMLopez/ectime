@@ -10,7 +10,7 @@ CompileFlags:
 ---
 
 If:
-  PathMatch: .*test_.*.cpp
+  PathMatch: .*test_.*\.(cpp|hpp)
 CompileFlags:
   CompilationDatabase: build/test
 Diagnostics:
