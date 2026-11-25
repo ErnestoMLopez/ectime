@@ -1,6 +1,6 @@
 /**
- * @file epoch.c
- * @brief Implementation of epoch data type constructors and arithmetic.
+ * @file leap.c
+ * @brief Implementation of leap seconds table lookup handling.
  *
  * @author Ernesto M. López (ernesto.lopez@ing.unlp.edu.ar)
  * @date 2026-11-20
