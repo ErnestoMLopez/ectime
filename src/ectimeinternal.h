@@ -266,8 +266,8 @@ ect_status_t ectTtToTai(const int32_t ttMjd, const uint64_t ttPsOfDay, ect_epoch
 ect_status_t ectUtcToTai(
         const int32_t utcMjd,
         const uint64_t utcPsOfDay,
-        const int32_t dat,
-        const int32_t lod,
+        const uint32_t dat,
+        const uint32_t lod,
         ect_epoch_t* tai);
 
 /**
@@ -281,8 +281,8 @@ ect_status_t ectTaiToUtc(
         const ect_epoch_t* tai,
         int32_t* utcMjd,
         uint64_t* utcPsOfDay,
-        int32_t* dat,
-        int32_t* lod);
+        uint32_t* dat,
+        uint32_t* lod);
 
 /**
  * @brief Convert UT1 MJD plus picoseconds of day to absolute TAI.
@@ -313,8 +313,8 @@ ectTaiToUt1(const ect_epoch_t* tai, int64_t dut1Ps, int32_t* ut1Mjd, uint64_t* u
 ect_status_t ectGlotToTai(
         const int32_t glotMjd,
         const uint64_t glotPsOfDay,
-        const int32_t dat,
-        const int32_t lod,
+        const uint32_t dat,
+        const uint32_t lod,
         ect_epoch_t* tai);
 
 /**
@@ -327,8 +327,8 @@ ect_status_t ectTaiToGlot(
         const ect_epoch_t* tai,
         int32_t* glotMjd,
         uint64_t* glotPsOfDay,
-        int32_t* dat,
-        int32_t* lod);
+        uint32_t* dat,
+        uint32_t* lod);
 
 
 /* =======================================================================
