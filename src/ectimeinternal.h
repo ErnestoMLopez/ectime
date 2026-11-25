@@ -50,6 +50,11 @@ extern ect_leap_lock_ops_t gEctLeapLockOps;
  */
 
 /**
+ * @brief Look up Delta Atomic Time while the caller holds the leap-table lock.
+ */
+ect_status_t ectLeapGetDeltaAtomicTimeLocked(const int32_t utcMjd, uint32_t* dat, uint32_t* lod);
+
+/**
  * @brief Validate a normalized duration.
  */
 ect_status_t ectDurationValidate(const ect_duration_t* duration);

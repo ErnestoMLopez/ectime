@@ -45,6 +45,9 @@ extern "C" {
 /** Picoseconds in one nominal day. */
 #define ECT_PS_PER_DAY (ECT_PS_PER_SECOND * ECT_SECONDS_PER_DAY)
 
+/** Maximum number of entries held by the global leap-second table. */
+#define ECT_LEAP_MAX_ENTRIES 32
+
 
 /* =======================================================================
  * [TYPEDEF]
@@ -449,7 +452,7 @@ ect_status_t ectLeapAdd(const int32_t mjd, const uint32_t dat);
  * @retval ECT_STATUS_OUT_OF_RANGE if the UTC MJD is before the first recorded leap second
  * @retval ECT_STATUS_OK otherwise
  */
-ect_status_t ectLeapGetDeltaAtomicTime(const int32_t utcMjd, int32_t* dat, int32_t* lod);
+ect_status_t ectLeapGetDeltaAtomicTime(const int32_t utcMjd, uint32_t* dat, uint32_t* lod);
 
 /**
  * @brief Construct a duration from a signed amount of picoseconds.
