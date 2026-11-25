@@ -230,6 +230,56 @@ TEST_F(LeapTest, LeapAddSuccessNegativeLeap)
     EXPECT_EQ(lod, ECT_SECONDS_PER_DAY);
 }
 
+TEST_F(LeapTest, LeapAddEntryTooOld)
+{
+    uint32_t dat;
+    uint32_t lod;
+
+    // Try to add a leap second entry with the same date that the last entry
+    int32_t leap_utc_mjd = gTestLastDefaultLeapEntry.mjd;
+    uint32_t leap_dat    = gTestLastDefaultLeapEntry.dat - 1;
+
+    ASSERT_EQ(ectLeapAdd(leap_utc_mjd, leap_dat), ECT_STATUS_INVALID_ARGUMENT);
+
+    // Verify by lookup
+    ASSERT_EQ(ectLeapGetDeltaAtomicTime(leap_utc_mjd - 1, &dat, &lod), ECT_STATUS_OK);
+    EXPECT_EQ(dat, gTestLastDefaultLeapEntry.dat - 1);
+    EXPECT_EQ(lod, ECT_SECONDS_PER_DAY + 1);
+    ASSERT_EQ(ectLeapGetDeltaAtomicTime(leap_utc_mjd, &dat, &lod), ECT_STATUS_OK);
+    EXPECT_EQ(dat, gTestLastDefaultLeapEntry.dat);
+    EXPECT_EQ(lod, ECT_SECONDS_PER_DAY);
+    ASSERT_EQ(ectLeapGetDeltaAtomicTime(leap_utc_mjd + 1, &dat, &lod), ECT_STATUS_OK);
+    EXPECT_EQ(dat, gTestLastDefaultLeapEntry.dat);
+    EXPECT_EQ(lod, ECT_SECONDS_PER_DAY);
+
+    // Try to add a leap second entry with a date before the last entry
+    leap_utc_mjd = gTestLastDefaultLeapEntry.mjd - 123;
+    leap_dat     = gTestLastDefaultLeapEntry.dat - 1;
+
+    ASSERT_EQ(ectLeapAdd(leap_utc_mjd, leap_dat), ECT_STATUS_INVALID_ARGUMENT);
+}
+
+TEST_F(LeapTest, LeapAddDatStepTooBig)
+{
+    // Try to add a leap second entry with a +2 s dat step
+    int32_t leap_utc_mjd = gTestLastDefaultLeapEntry.mjd + 1;
+    uint32_t leap_dat    = gTestLastDefaultLeapEntry.dat + 2;
+
+    ASSERT_EQ(ectLeapAdd(leap_utc_mjd, leap_dat), ECT_STATUS_INVALID_ARGUMENT);
+
+    // Try to add a leap second entry with a +2 s dat step
+    leap_utc_mjd = gTestLastDefaultLeapEntry.mjd + 1;
+    leap_dat     = gTestLastDefaultLeapEntry.dat - 2;
+
+    ASSERT_EQ(ectLeapAdd(leap_utc_mjd, leap_dat), ECT_STATUS_INVALID_ARGUMENT);
+
+    // Try to add a leap second entry with a +2 s dat step
+    leap_utc_mjd = gTestLastDefaultLeapEntry.mjd + 1;
+    leap_dat     = gTestLastDefaultLeapEntry.dat;
+
+    ASSERT_EQ(ectLeapAdd(leap_utc_mjd, leap_dat), ECT_STATUS_INVALID_ARGUMENT);
+}
+
 TEST_F(LeapTest, LeapAddSuccessUntilTableFilled)
 {
     ect_status_t status;
