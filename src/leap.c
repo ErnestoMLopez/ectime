@@ -68,8 +68,8 @@ static const ect_leap_second_t gEctDefaultLeapSeconds[] = {
 /**
  * @brief Entries count of the default leap seconds table
  */
-static const size_t gEctDefaultLeapSecondsCount
-        = ((int32_t)(sizeof(gEctDefaultLeapSeconds) / sizeof(gEctDefaultLeapSeconds[0])));
+static const size_t gEctDefaultLeapSecondsCount = sizeof(gEctDefaultLeapSeconds)
+        / sizeof(gEctDefaultLeapSeconds[0]);
 
 /**
  * @brief State of the leap seconds lookup table.
