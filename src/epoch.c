@@ -55,6 +55,18 @@ extern "C" {
  * =======================================================================
  */
 
+static ect_status_t ectEpochFromParts(const int32_t mjd, const uint64_t psOfDay, ect_epoch_t* epoch)
+{
+    if (psOfDay >= ECT_PS_PER_DAY) {
+        return ECT_STATUS_OUT_OF_RANGE;
+    }
+
+    epoch->mjd     = mjd;
+    epoch->psOfDay = psOfDay;
+
+    return ECT_STATUS_OK;
+}
+
 ect_status_t ectEpochValidate(const ect_epoch_t* epoch)
 {
     if (epoch == NULL) {
@@ -262,6 +274,86 @@ ect_status_t ectEpochComp(const ect_epoch_t* a, const ect_epoch_t* b, int* resul
     *result = ectEpochCompUnchecked(a, b);
 
     return ECT_STATUS_OK;
+}
+
+ect_status_t ectEpochFromMjd(
+        const ect_time_scale_t scale,
+        const int32_t mjd,
+        const uint64_t psOfDay,
+        ect_epoch_t* epoch)
+{
+#if 0  // UNIMPLEMENTED
+    ect_status_t status;
+    uint32_t dat;
+    uint32_t lod;
+#endif
+
+    if (epoch == NULL) {
+        return ECT_STATUS_NULL_ARGUMENT;
+    }
+
+    switch (scale) {
+    case ECT_SCALE_TAI:
+        return ectEpochFromParts(mjd, psOfDay, epoch);
+    case ECT_SCALE_TT:
+        return ectTtToTai(mjd, psOfDay, epoch);
+#if 0  // UNIMPLEMENTED
+    case ECT_SCALE_UTC:
+        status = ectLeapGetDeltaAtomicTime(mjd, &dat, &lod);
+        if (status != ECT_STATUS_OK) {
+            return status;
+        }
+        return ectUtcToTai(mjd, psOfDay, dat, lod, epoch);
+    case ECT_SCALE_GPST:
+    case ECT_SCALE_GST:
+    case ECT_SCALE_BDT:
+        return ectGnssToTai(mjd, psOfDay, scale, epoch);
+    case ECT_SCALE_GLOT:
+        status = ectLeapGetDeltaAtomicTime(mjd - 1, &dat, &lod);
+        if (status != ECT_STATUS_OK) {
+            return status;
+        }
+        return ectGlotToTai(mjd, psOfDay, dat, lod, epoch);
+#endif
+    default:
+        return ECT_STATUS_UNSUPPORTED_SCALE;
+    }
+}
+
+ect_status_t
+ectEpochToMjd(const ect_epoch_t* epoch, ect_time_scale_t scale, int32_t* mjd, uint64_t* psOfDay)
+{
+    ect_status_t status;
+
+    if (mjd == NULL || psOfDay == NULL) {
+        return ECT_STATUS_NULL_ARGUMENT;
+    }
+
+    status = ectEpochValidate(epoch);
+    if (status != ECT_STATUS_OK) {
+        return status;
+    }
+
+    switch (scale) {
+    case ECT_SCALE_TAI:
+        *mjd     = epoch->mjd;
+        *psOfDay = epoch->psOfDay;
+        return ECT_STATUS_OK;
+    case ECT_SCALE_TT:
+        return ectTaiToTt(epoch, mjd, psOfDay);
+#if 0  // UNIMPLEMENTED
+    case ECT_SCALE_UTC:
+        return ectTaiToUtc(epoch, mjd, psOfDay, 0, 0);
+    case ECT_SCALE_GPST:
+    case ECT_SCALE_GST:
+    case ECT_SCALE_BDT:
+        return ectTaiToGnss(epoch, scale, mjd, psOfDay);
+    case ECT_SCALE_GLOT:
+        return ectTaiToGlot(epoch, mjd, psOfDay, 0, 0);
+#endif
+    default:
+        return ECT_STATUS_UNSUPPORTED_SCALE;
+    }
 }
 
 #ifdef __cplusplus
