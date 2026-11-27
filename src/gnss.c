@@ -278,13 +278,18 @@ static uint32_t ectGnssResolveRollovers(
     ect_status_t status;
 
     /* If the conversion fails it means that the reference epoch is before the timescale origin, so
-     * we clamp to the first era. */
+     * we clamp to the first era, so we set it according to the scale, as the GLOT N4 cycle count
+     * start at 1. */
+    uint32_t rollovers = scale == ECT_SCALE_GLOT ? 1 : 0;
+
     status = ectEpochToGnssTime(reference, scale, &gnss);
     if (status != ECT_STATUS_OK) {
-        return 0;
+        return rollovers;
     }
 
-    return gnss.epoch / modulus;
+    rollovers += gnss.epoch / modulus;
+
+    return rollovers;
 }
 
 ect_status_t ectGnssValidate(const ect_gnss_time_t* gnss)
@@ -651,8 +656,7 @@ ect_status_t ectGnssRolloversFromReference(
     rollovers->gpst = ectGnssResolveRollovers(reference, ECT_SCALE_GPST, ECT_GPST_WEEK_MODULUS);
     rollovers->gst  = ectGnssResolveRollovers(reference, ECT_SCALE_GST, ECT_GST_WEEK_MODULUS);
     rollovers->bdt  = ectGnssResolveRollovers(reference, ECT_SCALE_BDT, ECT_BDT_WEEK_MODULUS);
-    rollovers->glot = ectGnssResolveRollovers(reference, ECT_SCALE_GLOT, ECT_GLOT_DAYS_PER_CYCLE)
-            + 1;
+    rollovers->glot = ectGnssResolveRollovers(reference, ECT_SCALE_GLOT, ECT_GLOT_DAYS_PER_CYCLE);
 
     return ECT_STATUS_OK;
 }
