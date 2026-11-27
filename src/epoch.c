@@ -131,6 +131,22 @@ ectEpochDiffUnchecked(const ect_epoch_t* later, const ect_epoch_t* earlier, ect_
     return ECT_STATUS_OK;
 }
 
+int ectEpochCompUnchecked(const ect_epoch_t* a, const ect_epoch_t* b)
+{
+    if (a->mjd < b->mjd) {
+        return -1;
+    } else if (a->mjd > b->mjd) {
+        return 1;
+    } else if (a->psOfDay < b->psOfDay) {
+        return -1;
+    } else if (a->psOfDay > b->psOfDay) {
+        return 1;
+    }
+
+    return 0;
+}
+
+
 /* =======================================================================
  * [PUBLIC INTERFACE FUNCTIONS DEFINITION]
  * =======================================================================
@@ -243,17 +259,7 @@ ect_status_t ectEpochComp(const ect_epoch_t* a, const ect_epoch_t* b, int* resul
         return status;
     }
 
-    if (a->mjd < b->mjd) {
-        *result = -1;
-    } else if (a->mjd > b->mjd) {
-        *result = 1;
-    } else if (a->psOfDay < b->psOfDay) {
-        *result = -1;
-    } else if (a->psOfDay > b->psOfDay) {
-        *result = 1;
-    } else {
-        *result = 0;
-    }
+    *result = ectEpochCompUnchecked(a, b);
 
     return ECT_STATUS_OK;
 }

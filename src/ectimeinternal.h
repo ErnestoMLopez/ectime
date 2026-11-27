@@ -76,6 +76,13 @@ ect_status_t
 ectDurationSubUnchecked(const ect_duration_t* a, const ect_duration_t* b, ect_duration_t* result);
 
 /**
+ * @brief Compare two durations without validating the inputs.
+ *
+ * Both inputs must be normalized. Only the representable range of the result is checked.
+ */
+int ectDurationCompUnchecked(const ect_duration_t* a, const ect_duration_t* b);
+
+/**
  * @brief Validate a normalized TAI epoch.
  *
  * psOfDay must be lower than ECT_PS_PER_DAY.
@@ -105,6 +112,13 @@ ectEpochSubUnchecked(const ect_epoch_t* epoch, const ect_duration_t* duration, e
  */
 ect_status_t
 ectEpochDiffUnchecked(const ect_epoch_t* later, const ect_epoch_t* earlier, ect_duration_t* result);
+
+/**
+ * @brief Compare two epochs without validating the inputs.
+ *
+ * Both epochs must be normalized. Only the representable range of the result is checked.
+ */
+int ectEpochCompUnchecked(const ect_epoch_t* a, const ect_epoch_t* b);
 
 /**
  * @brief Validate calendar fields.

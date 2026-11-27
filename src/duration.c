@@ -139,6 +139,21 @@ ectDurationSubUnchecked(const ect_duration_t* a, const ect_duration_t* b, ect_du
     return ECT_STATUS_OK;
 }
 
+int ectDurationCompUnchecked(const ect_duration_t* a, const ect_duration_t* b)
+{
+    if (a->days < b->days) {
+        return -1;
+    } else if (a->days > b->days) {
+        return 1;
+    } else if (a->psOfDay < b->psOfDay) {
+        return -1;
+    } else if (a->psOfDay > b->psOfDay) {
+        return 1;
+    }
+
+    return 0;
+}
+
 
 /* =======================================================================
  * [PUBLIC INTERFACE FUNCTIONS DEFINITION]
@@ -344,17 +359,7 @@ ect_status_t ectDurationComp(const ect_duration_t* a, const ect_duration_t* b, i
         return status;
     }
 
-    if (a->days < b->days) {
-        *result = -1;
-    } else if (a->days > b->days) {
-        *result = 1;
-    } else if (a->psOfDay < b->psOfDay) {
-        *result = -1;
-    } else if (a->psOfDay > b->psOfDay) {
-        *result = 1;
-    } else {
-        *result = 0;
-    }
+    *result = ectDurationCompUnchecked(a, b);
 
     return ECT_STATUS_OK;
 }
