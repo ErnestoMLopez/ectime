@@ -45,6 +45,9 @@ extern "C" {
 /** Picoseconds in one nominal day. */
 #define ECT_PS_PER_DAY (ECT_PS_PER_SECOND * ECT_SECONDS_PER_DAY)
 
+/** Picoseconds in one weeek. */
+#define ECT_PS_PER_WEEK (7ULL * ECT_PS_PER_DAY)
+
 /** Maximum number of entries held by the global leap-second table. */
 #define ECT_LEAP_MAX_ENTRIES 32
 
