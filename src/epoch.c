@@ -282,11 +282,9 @@ ect_status_t ectEpochFromMjd(
         const uint64_t psOfDay,
         ect_epoch_t* epoch)
 {
-#if 0  // UNIMPLEMENTED
     ect_status_t status;
     uint32_t dat;
     uint32_t lod;
-#endif
 
     if (epoch == NULL) {
         return ECT_STATUS_NULL_ARGUMENT;
@@ -297,13 +295,13 @@ ect_status_t ectEpochFromMjd(
         return ectEpochFromParts(mjd, psOfDay, epoch);
     case ECT_SCALE_TT:
         return ectTtToTai(mjd, psOfDay, epoch);
-#if 0  // UNIMPLEMENTED
     case ECT_SCALE_UTC:
         status = ectLeapGetDeltaAtomicTime(mjd, &dat, &lod);
         if (status != ECT_STATUS_OK) {
             return status;
         }
         return ectUtcToTai(mjd, psOfDay, dat, lod, epoch);
+#if 0  // UNIMPLEMENTED
     case ECT_SCALE_GPST:
     case ECT_SCALE_GST:
     case ECT_SCALE_BDT:
@@ -341,9 +339,9 @@ ectEpochToMjd(const ect_epoch_t* epoch, ect_time_scale_t scale, int32_t* mjd, ui
         return ECT_STATUS_OK;
     case ECT_SCALE_TT:
         return ectTaiToTt(epoch, mjd, psOfDay);
-#if 0  // UNIMPLEMENTED
     case ECT_SCALE_UTC:
-        return ectTaiToUtc(epoch, mjd, psOfDay, 0, 0);
+        return ectTaiToUtc(epoch, mjd, psOfDay, NULL, NULL);
+#if 0  // UNIMPLEMENTED
     case ECT_SCALE_GPST:
     case ECT_SCALE_GST:
     case ECT_SCALE_BDT:
