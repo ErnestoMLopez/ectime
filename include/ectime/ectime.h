@@ -160,7 +160,7 @@ typedef struct ect_julian_date {
  * 3 hours from the rest of the timescales. For interoperability, the user is adviced to convert to
  * a TAI epoch and operate unambiguously with it.
  *
- * @see ::ectGnssTimeFromEncodedWithRollovers ::ectGnssTimeFromEncodedBounded ::ectEpochFromGnss
+ * @see ::ectGnssTimeFromEncodedWithRollovers ::ectGnssTimeFromEncodedBounded ::ectEpochFromGnssTime
  */
 typedef struct ect_gnss_time {
     ect_time_scale_t scale;  ///< GNSS time scale.
@@ -937,7 +937,7 @@ ectEpochToUt1JulianDate(const ect_epoch_t* epoch, const int64_t dut1Ps, ect_juli
  * @retval ECT_STATUS_UNSUPPORTED_SCALE if the time scale is not a GNSS or unknown.
  * @retval ECT_STATUS_OK otherwise
  */
-ect_status_t ectEpochFromGnss(const ect_gnss_time_t* gnss, ect_epoch_t* epoch);
+ect_status_t ectEpochFromGnssTime(const ect_gnss_time_t* gnss, ect_epoch_t* epoch);
 
 /**
  * @brief Convert an epoch to an unambiguous GNSS time in a scale.
@@ -956,7 +956,7 @@ ect_status_t ectEpochFromGnss(const ect_gnss_time_t* gnss, ect_epoch_t* epoch);
  * @retval ECT_STATUS_OK otherwise
  */
 ect_status_t
-ectEpochToGnss(const ect_epoch_t* epoch, const ect_time_scale_t scale, ect_gnss_time_t* gnss);
+ectEpochToGnssTime(const ect_epoch_t* epoch, const ect_time_scale_t scale, ect_gnss_time_t* gnss);
 
 /**
  * @brief Convert between GNSS scales through absolute TAI.
@@ -972,7 +972,7 @@ ectEpochToGnss(const ect_epoch_t* epoch, const ect_time_scale_t scale, ect_gnss_
  * @retval ECT_STATUS_OUT_OF_RANGE if the date is before the target scale origin
  * @retval ECT_STATUS_OK otherwise
  */
-ect_status_t ectGnssToGnss(
+ect_status_t ectGnssTimeToGnssTime(
         const ect_gnss_time_t* source,
         const ect_time_scale_t target,
         ect_gnss_time_t* result);

@@ -171,23 +171,17 @@ ect_status_t ectJulianToMjd(const ect_julian_date_t* jd, int32_t* mjd, uint64_t*
 ect_status_t ectGnssValidate(const ect_gnss_time_t* gnss);
 
 /**
- * @brief Return the TAI instant of the origin of a GNSS time scale.
- *
- * The origin is week zero for GPST, GST and BDT. For GLOT it is day zero, 1996-01-01 00:00:00 GLOT,
- * which is 1995-12-31 21:00:00 UTC. GLOT days have variable length because of leap seconds, so this
- * origin is not a fixed duration base for GLOT epoch arithmetic.
- */
-ect_status_t ectGnssTimeOrigin(const ect_time_scale_t scale, ect_epoch_t* origin);
-
-/**
  * @brief Convert an absolute TAI epoch to GNSS civil MJD plus picoseconds.
  *
  * GPST, GST and BDT are supported. The result is a continuous 86400-second civil day counted from
  * the selected scale origin. GLOT is rejected because its days can contain a leap second; use
  * ectTaiToGlot() instead.
  */
-ect_status_t
-ectTaiToGnss(const ect_epoch_t* tai, ect_time_scale_t scale, int32_t* mjd, uint64_t* psOfDay);
+ect_status_t ectTaiToGnss(
+        const ect_epoch_t* tai,
+        ect_time_scale_t scale,
+        int32_t* gnssMjd,
+        uint64_t* gnssPsOfDay);
 
 /**
  * @brief Convert GNSS civil MJD plus picoseconds to an absolute TAI epoch.
