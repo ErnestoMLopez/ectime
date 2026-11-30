@@ -48,7 +48,8 @@ if(ENABLE_TESTS)
   target_compile_options(${LIB_NAME}_tests PRIVATE
       ${LIB_CFLAGS} ${SANITIZE_FLAGS} -D_FORTIFY_SOURCE=0)
   target_link_options(${LIB_NAME}_tests PRIVATE ${SANITIZE_FLAGS} ${COVERAGE_FLAGS})
-
+  target_precompile_headers(${LIB_NAME}_tests PRIVATE <gtest/gtest.h>)
+  
   include(GoogleTest)
   gtest_discover_tests(${LIB_NAME}_tests)
 
