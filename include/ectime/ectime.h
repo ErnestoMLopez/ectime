@@ -150,9 +150,10 @@ typedef struct ect_julian_date {
  * @details This is an absolute representation of a time instant in a GNSS time scale, expressed in
  * the GNSS natural units. For ECT_SCALE_GPST, ECT_SCALE_GST and ECT_SCALE_BDT, epoch is the full
  * week count since the scale reference epoch and psOfEpoch normalized to [0, ECT_PS_PER_WEEK). For
- * ECT_SCALE_GLOT, epoch is the full GLONASS day since 1996-01-01 and psOfEpoch is the elapsed time
- * within that GLOT day. GLOT days may contain a positive leap second or omit one after a negative
- * step, so psOfEpoch is validated against the actual day length (86399 s, 86400 s or 86401 s).
+ * ECT_SCALE_GLOT, epoch is the full GLONASS day count since 1996-01-01 starting at 0 (notice that
+ * it is not directly the GLONASS day NA in [1, 1461]), and psOfEpoch is the elapsed time within
+ * that GLOT day. GLOT days may contain a positive leap second or omit one after a negative step, so
+ * psOfEpoch is validated against the actual day length (86399 s, 86400 s or 86401 s).
  *
  * @warning This data type shall always hold an unambiguous GNSS time. To handle epochs in they
  * modulo form see the constructor-like functions. Note also that the GLONASS time scale origin is
