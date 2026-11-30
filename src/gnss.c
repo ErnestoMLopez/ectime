@@ -106,7 +106,7 @@ static ect_status_t ectGnssTimeOriginEpoch(const ect_time_scale_t scale, ect_epo
 static ect_status_t ectGlotDayToMjd(const uint32_t glotDay, int32_t* glotMjd)
 {
     if (glotDay > (uint32_t)(INT32_MAX - ECT_GLOT_MJD0)) {
-        return ECT_STATUS_OUT_OF_RANGE;
+        return ECT_STATUS_OVERFLOW;
     }
 
     *glotMjd = ECT_GLOT_MJD0 + (int32_t)glotDay;
