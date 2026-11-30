@@ -214,6 +214,13 @@ TEST_F(GnssTest, EpochFromGnssTimeWeekFractionsHandling)
 
     gnss.scale     = ECT_SCALE_GPST;
     gnss.epoch     = 0;
+    gnss.psOfEpoch = 1 * ECT_PS_PER_DAY + 5;
+
+    ASSERT_EQ(ectEpochFromGnssTime(&gnss, &epoch), ECT_STATUS_OK);
+    EXPECT_EPOCH_EQ(epoch, 44244 + 1, 19 * ECT_PS_PER_SECOND + 5);
+
+    gnss.scale     = ECT_SCALE_GPST;
+    gnss.epoch     = 0;
     gnss.psOfEpoch = 2 * ECT_PS_PER_DAY + 5;
 
     ASSERT_EQ(ectEpochFromGnssTime(&gnss, &epoch), ECT_STATUS_OK);
