@@ -29,6 +29,33 @@ extern "C" {
  * =======================================================================
  */
 
+/** GLOT MJD of GLOT day zero, 1996-01-01. */
+#define ECT_GLOT_MJD0 50083
+
+/** TAI MJD of GPST week zero, 1980-01-06. */
+#define ECT_GPST_ORIGIN_MJD 44244
+
+/** TAI MJD of GST week zero, 1999-08-22. */
+#define ECT_GST_ORIGIN_MJD 51412
+
+/** TAI MJD of BDT week zero, 2006-01-01. */
+#define ECT_BDT_ORIGIN_MJD 53736
+
+/** TAI MJD of GLOT day zero, 1995-12-31. */
+#define ECT_GLOT_ORIGIN_MJD 50082
+
+/** TAI time of day at GPST week zero. GPST = TAI - 19 s. */
+#define ECT_GPST_ORIGIN_PS (19ULL * ECT_PS_PER_SECOND)
+
+/** TAI time of day at GST week zero. GST = TAI - 19 s. */
+#define ECT_GST_ORIGIN_PS (19ULL * ECT_PS_PER_SECOND)
+
+/** TAI time of day at BDT week zero. BDT = TAI - 33 s. */
+#define ECT_BDT_ORIGIN_PS (33ULL * ECT_PS_PER_SECOND)
+
+/** TAI time of day at GLOT day zero, 21:00:29 TAI. */
+#define ECT_GLOT_ORIGIN_PS (75629ULL * ECT_PS_PER_SECOND)
+
 
 /* =======================================================================
  * [TYPEDEF]
