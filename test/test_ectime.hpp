@@ -10,7 +10,7 @@
 
 #define EXPECT_GNSS_EQ(gnss, exp_epoch, exp_psOfEpoch) \
     EXPECT_EQ((gnss).epoch, (exp_epoch));              \
-    EXPECT_EQ((gnss).psOfDay, (exp_psOfEpoch))
+    EXPECT_EQ((gnss).psOfEpoch, (exp_psOfEpoch))
 
 class EctimeTest {
 public:
