@@ -16,12 +16,53 @@ protected:
         ect_epoch_t epoch;
         ect_gnss_time_t gnss;
 
+        // Forward
         gnss.scale     = scale;
         gnss.epoch     = 0;
         gnss.psOfEpoch = 0;
 
         ASSERT_EQ(ectEpochFromGnssTime(&gnss, &epoch), ECT_STATUS_OK);
         EXPECT_EPOCH_EQ(epoch, mjd, ps_of_day);
+
+        // Backward
+        epoch.mjd     = mjd;
+        epoch.psOfDay = ps_of_day;
+
+        ASSERT_EQ(ectEpochToGnssTime(&epoch, scale, &gnss), ECT_STATUS_OK);
+        EXPECT_GNSS_EQ(gnss, 0, 0);
+    }
+
+    void
+    test_time_era_boundary(const ect_time_scale_t scale, uint32_t full_epoch, int32_t expected_era)
+    {
+        ect_epoch_t epoch;
+        ect_gnss_time_t gnss;
+        ect_gnss_rollover_t rollovers;
+
+        gnss.scale     = scale;
+        gnss.epoch     = full_epoch;
+        gnss.psOfEpoch = 0;
+
+        ASSERT_EQ(ectEpochFromGnssTime(&gnss, &epoch), ECT_STATUS_OK);
+        ASSERT_EQ(ectGnssRolloversFromReference(&epoch, &rollovers), ECT_STATUS_OK);
+
+        switch (scale) {
+        case ECT_SCALE_GPST:
+            EXPECT_EQ(rollovers.gpst, expected_era);
+            break;
+        case ECT_SCALE_GST:
+            EXPECT_EQ(rollovers.gst, expected_era);
+            break;
+        case ECT_SCALE_BDT:
+            EXPECT_EQ(rollovers.bdt, expected_era);
+            break;
+        case ECT_SCALE_GLOT:
+            EXPECT_EQ(rollovers.glot, expected_era);
+            break;
+        default:
+            GTEST_FAIL();
+            break;
+        }
     }
 };
 
@@ -50,12 +91,30 @@ TEST_F(GnssTest, NullArguments)
     ASSERT_EQ(ectGnssRolloversFromReference(&epoch, NULL), ECT_STATUS_NULL_ARGUMENT);
 }
 
-TEST_F(GnssTest, TimeOrigin)
+TEST_F(GnssTest, TimeScaleOrigin)
 {
     test_time_origin(ECT_SCALE_GPST, 44244, 19 * ECT_PS_PER_SECOND);
     test_time_origin(ECT_SCALE_GST, 51412, 19 * ECT_PS_PER_SECOND);
     test_time_origin(ECT_SCALE_BDT, 53736, 33 * ECT_PS_PER_SECOND);
     test_time_origin(ECT_SCALE_GLOT, 50082, 75629 * ECT_PS_PER_SECOND);
+}
+
+TEST_F(GnssTest, TimeScaleEraBoundary)
+{
+    test_time_era_boundary(ECT_SCALE_GPST, 1024 - 1, 0);
+    test_time_era_boundary(ECT_SCALE_GPST, 1024, 1);
+    test_time_era_boundary(ECT_SCALE_GPST, 2048 - 1, 1);
+    test_time_era_boundary(ECT_SCALE_GPST, 2048, 2);
+    test_time_era_boundary(ECT_SCALE_GPST, 3072 - 1, 2);
+    test_time_era_boundary(ECT_SCALE_GPST, 3072, 3);
+    test_time_era_boundary(ECT_SCALE_GST, 4096 - 1, 0);
+    test_time_era_boundary(ECT_SCALE_GST, 4096, 1);
+    test_time_era_boundary(ECT_SCALE_GST, 8192 - 1, 1);
+    test_time_era_boundary(ECT_SCALE_GST, 8192, 2);
+    test_time_era_boundary(ECT_SCALE_BDT, 8192 - 1, 0);
+    test_time_era_boundary(ECT_SCALE_BDT, 8192, 1);
+    test_time_era_boundary(ECT_SCALE_GLOT, 1461 - 1, 1);
+    test_time_era_boundary(ECT_SCALE_GLOT, 1461, 2);
 }
 
 TEST_F(GnssTest, EpochFromGnssTimeEndOfFirstWeekOrDay)
@@ -165,11 +224,11 @@ TEST_F(GnssTest, EpochFromGnssTimeEndOfFirstEra)
 
     // GLOT has 3 leap seconds from its origin to the first era end (2000/12/31)
     gnss.scale     = ECT_SCALE_GLOT;
-    gnss.epoch     = 1490;
+    gnss.epoch     = 1460;
     gnss.psOfEpoch = ECT_PS_PER_DAY - 1;
 
     ASSERT_EQ(ectEpochFromGnssTime(&gnss, &epoch), ECT_STATUS_OK);
-    EXPECT_EPOCH_EQ(epoch, 50082 + 1491, (75629 + 3) * ECT_PS_PER_SECOND - 1);
+    EXPECT_EPOCH_EQ(epoch, 50082 + 1461, (75629 + 3) * ECT_PS_PER_SECOND - 1);
 }
 
 TEST_F(GnssTest, EpochFromGnssTimeStartOfSecondEra)
@@ -200,11 +259,11 @@ TEST_F(GnssTest, EpochFromGnssTimeStartOfSecondEra)
 
     // GLOT has 3 leap seconds from its origin to the first era end (2000/12/31)
     gnss.scale     = ECT_SCALE_GLOT;
-    gnss.epoch     = 1491;
+    gnss.epoch     = 1461;
     gnss.psOfEpoch = 0;
 
     ASSERT_EQ(ectEpochFromGnssTime(&gnss, &epoch), ECT_STATUS_OK);
-    EXPECT_EPOCH_EQ(epoch, 50082 + 1491, (75629 + 3) * ECT_PS_PER_SECOND);
+    EXPECT_EPOCH_EQ(epoch, 50082 + 1461, (75629 + 3) * ECT_PS_PER_SECOND);
 }
 
 TEST_F(GnssTest, EpochFromGnssTimeWeekFractionsHandling)
@@ -301,6 +360,129 @@ TEST_F(GnssTest, EpochFromGnssTimeOverflow)
     ASSERT_EQ(ectEpochFromGnssTime(&gnss, &epoch), ECT_STATUS_OVERFLOW);
 }
 
+TEST_F(GnssTest, EpochFromGnssTimeUnsupportedScales)
+{
+    ect_epoch_t epoch;
+    ect_gnss_time_t gnss = { ECT_SCALE_GPST, 0, 0 };
+
+    gnss.scale = ECT_SCALE_TAI;
+    ASSERT_EQ(ectEpochFromGnssTime(&gnss, &epoch), ECT_STATUS_UNSUPPORTED_SCALE);
+    gnss.scale = ECT_SCALE_TT;
+    ASSERT_EQ(ectEpochFromGnssTime(&gnss, &epoch), ECT_STATUS_UNSUPPORTED_SCALE);
+    gnss.scale = ECT_SCALE_UTC;
+    ASSERT_EQ(ectEpochFromGnssTime(&gnss, &epoch), ECT_STATUS_UNSUPPORTED_SCALE);
+    gnss.scale = ECT_SCALE_UT1;
+    ASSERT_EQ(ectEpochFromGnssTime(&gnss, &epoch), ECT_STATUS_UNSUPPORTED_SCALE);
+}
+
+TEST_F(GnssTest, EpochToGnssTimeEndOfFirstWeekOrDay)
+{
+    ect_epoch_t epoch;
+    ect_gnss_time_t gnss;
+
+    epoch.mjd     = 44244 + 7;
+    epoch.psOfDay = 19 * ECT_PS_PER_SECOND - 1;
+    ASSERT_EQ(ectEpochToGnssTime(&epoch, ECT_SCALE_GPST, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 0, ECT_PS_PER_WEEK - 1);
+
+    epoch.mjd     = 51412 + 7;
+    epoch.psOfDay = 19 * ECT_PS_PER_SECOND - 1;
+    ASSERT_EQ(ectEpochToGnssTime(&epoch, ECT_SCALE_GST, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 0, ECT_PS_PER_WEEK - 1);
+
+    epoch.mjd     = 53736 + 7;
+    epoch.psOfDay = 33 * ECT_PS_PER_SECOND - 1;
+    ASSERT_EQ(ectEpochToGnssTime(&epoch, ECT_SCALE_BDT, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 0, ECT_PS_PER_WEEK - 1);
+
+    // GLOT has a leap second at its origin, so the LOD is 1 s more
+    epoch.mjd     = 50082 + 1;
+    epoch.psOfDay = (75600 + 30) * ECT_PS_PER_SECOND - 1;
+    ASSERT_EQ(ectEpochToGnssTime(&epoch, ECT_SCALE_GLOT, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 0, ECT_PS_PER_DAY + ECT_PS_PER_SECOND - 1);
+}
+
+TEST_F(GnssTest, EpochToGnssTimeStartOfSecondWeekOrDay)
+{
+    ect_epoch_t epoch;
+    ect_gnss_time_t gnss;
+
+    epoch.mjd     = 44244 + 7;
+    epoch.psOfDay = 19 * ECT_PS_PER_SECOND;
+    ASSERT_EQ(ectEpochToGnssTime(&epoch, ECT_SCALE_GPST, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1, 0);
+
+    epoch.mjd     = 51412 + 7;
+    epoch.psOfDay = 19 * ECT_PS_PER_SECOND;
+    ASSERT_EQ(ectEpochToGnssTime(&epoch, ECT_SCALE_GST, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1, 0);
+
+    epoch.mjd     = 53736 + 7;
+    epoch.psOfDay = 33 * ECT_PS_PER_SECOND;
+    ASSERT_EQ(ectEpochToGnssTime(&epoch, ECT_SCALE_BDT, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1, 0);
+
+    // GLOT has a leap second at its origin, so the LOD is 1 s more
+    epoch.mjd     = 50082 + 1;
+    epoch.psOfDay = (75600 + 30) * ECT_PS_PER_SECOND;
+    ASSERT_EQ(ectEpochToGnssTime(&epoch, ECT_SCALE_GLOT, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1, 0);
+}
+
+TEST_F(GnssTest, EpochToGnssTimeEndOfFirstEra)
+{
+    ect_epoch_t epoch;
+    ect_gnss_time_t gnss;
+
+    epoch.mjd     = 44244 + 1024 * 7;
+    epoch.psOfDay = 19 * ECT_PS_PER_SECOND - 1;
+    ASSERT_EQ(ectEpochToGnssTime(&epoch, ECT_SCALE_GPST, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1023, ECT_PS_PER_WEEK - 1);
+
+    epoch.mjd     = 51412 + 4096 * 7;
+    epoch.psOfDay = 19 * ECT_PS_PER_SECOND - 1;
+    ASSERT_EQ(ectEpochToGnssTime(&epoch, ECT_SCALE_GST, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4095, ECT_PS_PER_WEEK - 1);
+
+    epoch.mjd     = 53736 + 8192 * 7;
+    epoch.psOfDay = 33 * ECT_PS_PER_SECOND - 1;
+    ASSERT_EQ(ectEpochToGnssTime(&epoch, ECT_SCALE_BDT, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8191, ECT_PS_PER_WEEK - 1);
+
+    // GLOT has a 3 leap seconds since its origin to the end of the first era
+    epoch.mjd     = 50082 + 1461;
+    epoch.psOfDay = (75600 + 32) * ECT_PS_PER_SECOND - 1;
+    ASSERT_EQ(ectEpochToGnssTime(&epoch, ECT_SCALE_GLOT, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1460, ECT_PS_PER_DAY - 1);
+}
+
+TEST_F(GnssTest, EpochToGnssTimeStartOfSecondEra)
+{
+    ect_epoch_t epoch;
+    ect_gnss_time_t gnss;
+
+    epoch.mjd     = 44244 + 1024 * 7;
+    epoch.psOfDay = 19 * ECT_PS_PER_SECOND;
+    ASSERT_EQ(ectEpochToGnssTime(&epoch, ECT_SCALE_GPST, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1024, 0);
+
+    epoch.mjd     = 51412 + 4096 * 7;
+    epoch.psOfDay = 19 * ECT_PS_PER_SECOND;
+    ASSERT_EQ(ectEpochToGnssTime(&epoch, ECT_SCALE_GST, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4096, 0);
+
+    epoch.mjd     = 53736 + 8192 * 7;
+    epoch.psOfDay = 33 * ECT_PS_PER_SECOND;
+    ASSERT_EQ(ectEpochToGnssTime(&epoch, ECT_SCALE_BDT, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8192, 0);
+
+    // GLOT has a 3 leap seconds since its origin to the end of the first era
+    epoch.mjd     = 50082 + 1461;
+    epoch.psOfDay = (75600 + 32) * ECT_PS_PER_SECOND;
+    ASSERT_EQ(ectEpochToGnssTime(&epoch, ECT_SCALE_GLOT, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1461, 0);
+}
+
 TEST_F(GnssTest, EpochToGnssTimeBeforeTimeScaleOrigin)
 {
     ect_epoch_t epoch;
@@ -320,6 +502,28 @@ TEST_F(GnssTest, EpochToGnssTimeBeforeTimeScaleOrigin)
 
     epoch.mjd     = 50082;
     epoch.psOfDay = (75600 + 29) * ECT_PS_PER_SECOND - 1;
+    ASSERT_EQ(ectEpochToGnssTime(&epoch, ECT_SCALE_GLOT, &gnss), ECT_STATUS_OUT_OF_RANGE);
+}
+
+TEST_F(GnssTest, EpochToGnssTimeUnnormalized)
+{
+    ect_epoch_t epoch;
+    ect_gnss_time_t gnss;
+
+    epoch.mjd     = 44244;
+    epoch.psOfDay = ECT_PS_PER_DAY;
+    ASSERT_EQ(ectEpochToGnssTime(&epoch, ECT_SCALE_GPST, &gnss), ECT_STATUS_OUT_OF_RANGE);
+
+    epoch.mjd     = 51412;
+    epoch.psOfDay = ECT_PS_PER_DAY;
+    ASSERT_EQ(ectEpochToGnssTime(&epoch, ECT_SCALE_GST, &gnss), ECT_STATUS_OUT_OF_RANGE);
+
+    epoch.mjd     = 53736;
+    epoch.psOfDay = ECT_PS_PER_DAY;
+    ASSERT_EQ(ectEpochToGnssTime(&epoch, ECT_SCALE_BDT, &gnss), ECT_STATUS_OUT_OF_RANGE);
+
+    epoch.mjd     = 50082;
+    epoch.psOfDay = ECT_PS_PER_DAY;
     ASSERT_EQ(ectEpochToGnssTime(&epoch, ECT_SCALE_GLOT, &gnss), ECT_STATUS_OUT_OF_RANGE);
 }
 
