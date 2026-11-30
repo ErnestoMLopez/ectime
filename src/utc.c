@@ -101,10 +101,11 @@ ect_status_t ectTaiToUtc(
 
     /* TAI and UTC differ by less than one day, so the UTC day is either the TAI day or the previous
      * one. Start at TAI day and step back while the instant precedes that day's UTC midnight. */
+    mjd = tai->mjd;
+
     ectLeapLock();
 
-    mjd = tai->mjd;
-    for (;;) {
+    for (;; mjd--) {
         status = ectLeapGetDeltaAtomicTimeLocked(mjd, &dayDat, &dayLod);
         if (status != ECT_STATUS_OK) {
             ectLeapUnlock();
@@ -116,13 +117,6 @@ ect_status_t ectTaiToUtc(
         if (ectEpochCompUnchecked(tai, &start) >= 0) {
             break;
         }
-
-        if (mjd == INT32_MIN) {
-            ectLeapUnlock();
-            return ECT_STATUS_OUT_OF_RANGE;
-        }
-
-        mjd--;
     }
 
     ectLeapUnlock();
