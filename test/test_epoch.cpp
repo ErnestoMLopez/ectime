@@ -73,12 +73,12 @@ TEST_F(EpochTest, EpochNormalizeSuccess)
     epoch.mjd     = 10;
     epoch.psOfDay = ECT_PS_PER_DAY + 5;
     ASSERT_EQ(ectEpochNormalize(&epoch), ECT_STATUS_OK);
-    test_expect_epoch(epoch, 11, 5);
+    EXPECT_EPOCH_EQ(epoch, 11, 5);
 
     epoch.mjd     = -3;
     epoch.psOfDay = 3 * ECT_PS_PER_DAY + 9;
     ASSERT_EQ(ectEpochNormalize(&epoch), ECT_STATUS_OK);
-    test_expect_epoch(epoch, 0, 9);
+    EXPECT_EPOCH_EQ(epoch, 0, 9);
 }
 
 TEST_F(EpochTest, EpochNormalizeOverflow)
@@ -106,25 +106,25 @@ TEST_F(EpochTest, EpochAddSuccess)
     duration.days    = 2;
     duration.psOfDay = 5;
     ASSERT_EQ(ectEpochAdd(&epoch, &duration, &result), ECT_STATUS_OK);
-    test_expect_epoch(result, 1002, 10);
+    EXPECT_EPOCH_EQ(result, 1002, 10);
 
     // Positive duration with carry
     duration.days    = 0;
     duration.psOfDay = ECT_PS_PER_DAY - 1;
     ASSERT_EQ(ectEpochAdd(&epoch, &duration, &result), ECT_STATUS_OK);
-    test_expect_epoch(result, 1001, 4);
+    EXPECT_EPOCH_EQ(result, 1001, 4);
 
     // Negative duration
     duration.days    = -1;
     duration.psOfDay = ECT_PS_PER_DAY - 1;
     ASSERT_EQ(ectEpochAdd(&epoch, &duration, &result), ECT_STATUS_OK);
-    test_expect_epoch(result, 1000, 4);
+    EXPECT_EPOCH_EQ(result, 1000, 4);
 
     // Negative duration with carry
     duration.days    = -1;
     duration.psOfDay = ECT_PS_PER_DAY - 10;
     ASSERT_EQ(ectEpochAdd(&epoch, &duration, &result), ECT_STATUS_OK);
-    test_expect_epoch(result, 999, ECT_PS_PER_DAY - 5);
+    EXPECT_EPOCH_EQ(result, 999, ECT_PS_PER_DAY - 5);
 }
 
 TEST_F(EpochTest, EpochAddOverflow)
@@ -193,25 +193,25 @@ TEST_F(EpochTest, EpochSubSuccess)
     duration.days    = 2;
     duration.psOfDay = 5;
     ASSERT_EQ(ectEpochSub(&epoch, &duration, &result), ECT_STATUS_OK);
-    test_expect_epoch(result, 998, 0);
+    EXPECT_EPOCH_EQ(result, 998, 0);
 
     // Positive duration with carry
     duration.days    = 2;
     duration.psOfDay = 10;
     ASSERT_EQ(ectEpochSub(&epoch, &duration, &result), ECT_STATUS_OK);
-    test_expect_epoch(result, 997, ECT_PS_PER_DAY - 5);
+    EXPECT_EPOCH_EQ(result, 997, ECT_PS_PER_DAY - 5);
 
     // Negative duration
     duration.days    = -1;
     duration.psOfDay = ECT_PS_PER_DAY - 1;
     ASSERT_EQ(ectEpochSub(&epoch, &duration, &result), ECT_STATUS_OK);
-    test_expect_epoch(result, 1000, 6);
+    EXPECT_EPOCH_EQ(result, 1000, 6);
 
     // Negative duration with carry
     duration.days    = -1;
     duration.psOfDay = 0;
     ASSERT_EQ(ectEpochSub(&epoch, &duration, &result), ECT_STATUS_OK);
-    test_expect_epoch(result, 1001, 5);
+    EXPECT_EPOCH_EQ(result, 1001, 5);
 }
 
 TEST_F(EpochTest, EpochSubOverflow)
@@ -274,18 +274,18 @@ TEST_F(EpochTest, EpochDiffSuccess)
     other_epoch.mjd     = 100;
     other_epoch.psOfDay = 5;
     ASSERT_EQ(ectEpochDiff(&epoch, &other_epoch, &result), ECT_STATUS_OK);
-    test_expect_duration(result, 0, ECT_PS_PER_DAY - 1);
+    EXPECT_DURATION_EQ(result, 0, ECT_PS_PER_DAY - 1);
 
     ASSERT_EQ(ectEpochDiff(&other_epoch, &epoch, &result), ECT_STATUS_OK);
-    test_expect_duration(result, -1, 1);
+    EXPECT_DURATION_EQ(result, -1, 1);
 
     ASSERT_EQ(ectEpochDiff(&epoch, &epoch, &result), ECT_STATUS_OK);
-    test_expect_duration(result, 0, 0);
+    EXPECT_DURATION_EQ(result, 0, 0);
 
     other_epoch.mjd     = 0;
     other_epoch.psOfDay = 0;
     ASSERT_EQ(ectEpochDiff(&epoch, &other_epoch, &result), ECT_STATUS_OK);
-    test_expect_duration(result, 101, 4);
+    EXPECT_DURATION_EQ(result, 101, 4);
 }
 
 TEST_F(EpochTest, EpochDiffOverflow)
@@ -418,16 +418,16 @@ TEST_F(EpochTest, EpochFromMjdTaiSuccess)
     ect_epoch_t epoch;
 
     ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_TAI, 100, ECT_PS_PER_DAY - 1, &epoch), ECT_STATUS_OK);
-    test_expect_epoch(epoch, 100, ECT_PS_PER_DAY - 1);
+    EXPECT_EPOCH_EQ(epoch, 100, ECT_PS_PER_DAY - 1);
 
     ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_TAI, -100, 123, &epoch), ECT_STATUS_OK);
-    test_expect_epoch(epoch, -100, 123);
+    EXPECT_EPOCH_EQ(epoch, -100, 123);
 
     ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_TAI, INT32_MAX, ECT_PS_PER_DAY - 1, &epoch), ECT_STATUS_OK);
-    test_expect_epoch(epoch, INT32_MAX, ECT_PS_PER_DAY - 1);
+    EXPECT_EPOCH_EQ(epoch, INT32_MAX, ECT_PS_PER_DAY - 1);
 
     ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_TAI, INT32_MIN, 0, &epoch), ECT_STATUS_OK);
-    test_expect_epoch(epoch, INT32_MIN, 0);
+    EXPECT_EPOCH_EQ(epoch, INT32_MIN, 0);
 }
 
 TEST_F(EpochTest, EpochFromMjdTtSuccess)
@@ -436,13 +436,13 @@ TEST_F(EpochTest, EpochFromMjdTtSuccess)
 
     // Start of TT day
     ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_TT, 61341, 0, &epoch), ECT_STATUS_OK);
-    test_expect_epoch(epoch, 61340, ECT_PS_PER_DAY - 32184000000000ULL);
+    EXPECT_EPOCH_EQ(epoch, 61340, ECT_PS_PER_DAY - 32184000000000ULL);
 
     ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_TT, 61342, 0, &epoch), ECT_STATUS_OK);
-    test_expect_epoch(epoch, 61341, ECT_PS_PER_DAY - 32184000000000ULL);
+    EXPECT_EPOCH_EQ(epoch, 61341, ECT_PS_PER_DAY - 32184000000000ULL);
 
     ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_TT, -1000, 0, &epoch), ECT_STATUS_OK);
-    test_expect_epoch(epoch, -1001, ECT_PS_PER_DAY - 32184000000000ULL);
+    EXPECT_EPOCH_EQ(epoch, -1001, ECT_PS_PER_DAY - 32184000000000ULL);
 
     // Start of minimum representable TAI day
     ASSERT_EQ(
@@ -452,7 +452,7 @@ TEST_F(EpochTest, EpochFromMjdTtSuccess)
                     32ULL * ECT_PS_PER_SECOND + 184000000000ULL,
                     &epoch),
             ECT_STATUS_OK);
-    test_expect_epoch(epoch, INT32_MIN, 0);
+    EXPECT_EPOCH_EQ(epoch, INT32_MIN, 0);
 
     // Middle of day
     ASSERT_EQ(
@@ -462,7 +462,7 @@ TEST_F(EpochTest, EpochFromMjdTtSuccess)
                     45365ULL * ECT_PS_PER_SECOND + 973012345678ULL,
                     &epoch),
             ECT_STATUS_OK);
-    test_expect_epoch(epoch, 61341, 45333ULL * ECT_PS_PER_SECOND + 789012345678ULL);
+    EXPECT_EPOCH_EQ(epoch, 61341, 45333ULL * ECT_PS_PER_SECOND + 789012345678ULL);
 
     // End of TAI day
     ASSERT_EQ(
@@ -472,7 +472,7 @@ TEST_F(EpochTest, EpochFromMjdTtSuccess)
                     32ULL * ECT_PS_PER_SECOND + 183999999999ULL,
                     &epoch),
             ECT_STATUS_OK);
-    test_expect_epoch(epoch, 61341, ECT_PS_PER_DAY - 1);
+    EXPECT_EPOCH_EQ(epoch, 61341, ECT_PS_PER_DAY - 1);
 }
 
 TEST_F(EpochTest, EpochFromMjdUtcSuccess)
@@ -481,27 +481,27 @@ TEST_F(EpochTest, EpochFromMjdUtcSuccess)
 
     // Start of first UTC day with a leap second
     ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_UTC, 41317, 0, &epoch), ECT_STATUS_OK);
-    test_expect_epoch(epoch, 41317, 10ULL * ECT_PS_PER_SECOND);
+    EXPECT_EPOCH_EQ(epoch, 41317, 10ULL * ECT_PS_PER_SECOND);
 
     // End of the UTC day (last -leap- second) previous to the second day with a leap second
     ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_UTC, 41498, ECT_PS_PER_DAY, &epoch), ECT_STATUS_OK);
-    test_expect_epoch(epoch, 41499, 10ULL * ECT_PS_PER_SECOND);
+    EXPECT_EPOCH_EQ(epoch, 41499, 10ULL * ECT_PS_PER_SECOND);
     ASSERT_EQ(
             ectEpochFromMjd(ECT_SCALE_UTC, 41498, ECT_PS_PER_DAY + ECT_PS_PER_SECOND - 1, &epoch),
             ECT_STATUS_OK);
-    test_expect_epoch(epoch, 41499, 10ULL * ECT_PS_PER_SECOND + ECT_PS_PER_SECOND - 1);
+    EXPECT_EPOCH_EQ(epoch, 41499, 10ULL * ECT_PS_PER_SECOND + ECT_PS_PER_SECOND - 1);
 
     // Start of last UTC day with a leap second
     ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_UTC, 57754, 0, &epoch), ECT_STATUS_OK);
-    test_expect_epoch(epoch, 57754, 37ULL * ECT_PS_PER_SECOND);
+    EXPECT_EPOCH_EQ(epoch, 57754, 37ULL * ECT_PS_PER_SECOND);
 
     // End of the UTC day (last -leap- second) previous to the last day with a leap second
     ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_UTC, 57753, ECT_PS_PER_DAY, &epoch), ECT_STATUS_OK);
-    test_expect_epoch(epoch, 57754, 36ULL * ECT_PS_PER_SECOND);
+    EXPECT_EPOCH_EQ(epoch, 57754, 36ULL * ECT_PS_PER_SECOND);
     ASSERT_EQ(
             ectEpochFromMjd(ECT_SCALE_UTC, 57753, ECT_PS_PER_DAY + ECT_PS_PER_SECOND - 1, &epoch),
             ECT_STATUS_OK);
-    test_expect_epoch(epoch, 57754, 36ULL * ECT_PS_PER_SECOND + ECT_PS_PER_SECOND - 1);
+    EXPECT_EPOCH_EQ(epoch, 57754, 36ULL * ECT_PS_PER_SECOND + ECT_PS_PER_SECOND - 1);
 
     // Middle of day
     ASSERT_EQ(
@@ -511,7 +511,7 @@ TEST_F(EpochTest, EpochFromMjdUtcSuccess)
                     45296ULL * ECT_PS_PER_SECOND + 789012345678ULL,
                     &epoch),
             ECT_STATUS_OK);
-    test_expect_epoch(epoch, 61341, 45333ULL * ECT_PS_PER_SECOND + 789012345678ULL);
+    EXPECT_EPOCH_EQ(epoch, 61341, 45333ULL * ECT_PS_PER_SECOND + 789012345678ULL);
 }
 
 TEST_F(EpochTest, EpochFromMjdUtcSuccessAddPositiveLeapSecond)
@@ -523,15 +523,15 @@ TEST_F(EpochTest, EpochFromMjdUtcSuccessAddPositiveLeapSecond)
     ASSERT_EQ(ectLeapAdd(62000, 38), ECT_STATUS_OK);
 
     ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_UTC, 61999, ECT_PS_PER_DAY, &epoch), ECT_STATUS_OK);
-    test_expect_epoch(epoch, 62000, 37ULL * ECT_PS_PER_SECOND);
+    EXPECT_EPOCH_EQ(epoch, 62000, 37ULL * ECT_PS_PER_SECOND);
 
     ASSERT_EQ(
             ectEpochFromMjd(ECT_SCALE_UTC, 61999, ECT_PS_PER_DAY + ECT_PS_PER_SECOND - 1, &epoch),
             ECT_STATUS_OK);
-    test_expect_epoch(epoch, 62000, 38ULL * ECT_PS_PER_SECOND - 1);
+    EXPECT_EPOCH_EQ(epoch, 62000, 38ULL * ECT_PS_PER_SECOND - 1);
 
     ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_UTC, 62000, 0, &epoch), ECT_STATUS_OK);
-    test_expect_epoch(epoch, 62000, 38ULL * ECT_PS_PER_SECOND);
+    EXPECT_EPOCH_EQ(epoch, 62000, 38ULL * ECT_PS_PER_SECOND);
 }
 
 TEST_F(EpochTest, EpochFromMjdUtcSuccessAddNegativeLeapSecond)
@@ -543,15 +543,15 @@ TEST_F(EpochTest, EpochFromMjdUtcSuccessAddNegativeLeapSecond)
     ASSERT_EQ(ectLeapAdd(63000, 36), ECT_STATUS_OK);
 
     ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_UTC, 62999, 0, &epoch), ECT_STATUS_OK);
-    test_expect_epoch(epoch, 62999, 37ULL * ECT_PS_PER_SECOND);
+    EXPECT_EPOCH_EQ(epoch, 62999, 37ULL * ECT_PS_PER_SECOND);
 
     ASSERT_EQ(
             ectEpochFromMjd(ECT_SCALE_UTC, 62999, ECT_PS_PER_DAY - ECT_PS_PER_SECOND - 1, &epoch),
             ECT_STATUS_OK);
-    test_expect_epoch(epoch, 63000, 36ULL * ECT_PS_PER_SECOND - 1);
+    EXPECT_EPOCH_EQ(epoch, 63000, 36ULL * ECT_PS_PER_SECOND - 1);
 
     ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_UTC, 63000, 0, &epoch), ECT_STATUS_OK);
-    test_expect_epoch(epoch, 63000, 36ULL * ECT_PS_PER_SECOND);
+    EXPECT_EPOCH_EQ(epoch, 63000, 36ULL * ECT_PS_PER_SECOND);
 }
 
 TEST_F(EpochTest, EpochFromMjdTtOverflow)
