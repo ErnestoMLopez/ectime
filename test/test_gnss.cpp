@@ -2,6 +2,7 @@
 
 #include "test_ectime.hpp"
 
+#include "../src/ectimeinternal.h"
 #include "ectime/ectime.h"
 
 class GnssTest : public EctimeTest, public testing::Test {
@@ -66,6 +67,83 @@ protected:
     }
 };
 
+TEST(GnssInternalTest, GnssValidateSuccess)
+{
+    ect_gnss_time_t gnss;
+
+    gnss.scale     = ECT_SCALE_GPST;
+    gnss.epoch     = 0;
+    gnss.psOfEpoch = ECT_PS_PER_WEEK - 1;
+    ASSERT_EQ(ectGnssValidate(&gnss), ECT_STATUS_OK);
+
+    gnss.scale     = ECT_SCALE_GPST;
+    gnss.epoch     = 1024;
+    gnss.psOfEpoch = ECT_PS_PER_WEEK - 1;
+    ASSERT_EQ(ectGnssValidate(&gnss), ECT_STATUS_OK);
+
+    gnss.scale     = ECT_SCALE_GST;
+    gnss.epoch     = 0;
+    gnss.psOfEpoch = ECT_PS_PER_WEEK - 1;
+    ASSERT_EQ(ectGnssValidate(&gnss), ECT_STATUS_OK);
+
+    gnss.scale     = ECT_SCALE_GST;
+    gnss.epoch     = 4096;
+    gnss.psOfEpoch = ECT_PS_PER_WEEK - 1;
+    ASSERT_EQ(ectGnssValidate(&gnss), ECT_STATUS_OK);
+
+    gnss.scale     = ECT_SCALE_BDT;
+    gnss.epoch     = 0;
+    gnss.psOfEpoch = ECT_PS_PER_WEEK - 1;
+    ASSERT_EQ(ectGnssValidate(&gnss), ECT_STATUS_OK);
+
+    gnss.scale     = ECT_SCALE_BDT;
+    gnss.epoch     = 8192;
+    gnss.psOfEpoch = ECT_PS_PER_WEEK - 1;
+    ASSERT_EQ(ectGnssValidate(&gnss), ECT_STATUS_OK);
+
+    // GLOT first day has a leap second
+    gnss.scale     = ECT_SCALE_GLOT;
+    gnss.epoch     = 0;
+    gnss.psOfEpoch = ECT_PS_PER_DAY + ECT_PS_PER_SECOND - 1;
+    ASSERT_EQ(ectGnssValidate(&gnss), ECT_STATUS_OK);
+
+    gnss.scale     = ECT_SCALE_GLOT;
+    gnss.epoch     = 1461;
+    gnss.psOfEpoch = ECT_PS_PER_DAY - 1;
+    ASSERT_EQ(ectGnssValidate(&gnss), ECT_STATUS_OK);
+}
+
+TEST(GnssInternalTest, GnssValidateOutOfRange)
+{
+    ect_gnss_time_t gnss;
+
+    gnss.scale     = ECT_SCALE_GPST;
+    gnss.epoch     = 0;
+    gnss.psOfEpoch = ECT_PS_PER_WEEK;
+    ASSERT_EQ(ectGnssValidate(&gnss), ECT_STATUS_OUT_OF_RANGE);
+
+    gnss.scale     = ECT_SCALE_GST;
+    gnss.epoch     = 0;
+    gnss.psOfEpoch = ECT_PS_PER_WEEK;
+    ASSERT_EQ(ectGnssValidate(&gnss), ECT_STATUS_OUT_OF_RANGE);
+
+
+    gnss.scale     = ECT_SCALE_BDT;
+    gnss.epoch     = 0;
+    gnss.psOfEpoch = ECT_PS_PER_WEEK;
+    ASSERT_EQ(ectGnssValidate(&gnss), ECT_STATUS_OUT_OF_RANGE);
+
+    // GLOT first day has a leap second
+    gnss.scale     = ECT_SCALE_GLOT;
+    gnss.epoch     = 0;
+    gnss.psOfEpoch = ECT_PS_PER_DAY + ECT_PS_PER_SECOND;
+    ASSERT_EQ(ectGnssValidate(&gnss), ECT_STATUS_OUT_OF_RANGE);
+
+    gnss.scale     = ECT_SCALE_GLOT;
+    gnss.epoch     = 2;
+    gnss.psOfEpoch = ECT_PS_PER_DAY;
+    ASSERT_EQ(ectGnssValidate(&gnss), ECT_STATUS_OUT_OF_RANGE);
+}
 
 TEST_F(GnssTest, NullArguments)
 {
