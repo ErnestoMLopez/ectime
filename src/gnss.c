@@ -396,6 +396,7 @@ ect_status_t ectEpochFromGnssTime(const ect_gnss_time_t* gnss, ect_epoch_t* epoc
         if (status != ECT_STATUS_OK) {
             return status;
         }
+
         status = ectLeapGetDeltaAtomicTime(glotMjd - 1, &dat, &lod);
         if (status != ECT_STATUS_OK) {
             return status;
@@ -554,8 +555,9 @@ ect_status_t ectGnssTimeFromEncodedWithRollovers(
         status = ectGnssResolveGlot(encodedEpoch, rollover->glot, &fullEpoch);
         break;
     default:
-        return ECT_STATUS_UNSUPPORTED_SCALE;
+        status = ECT_STATUS_UNSUPPORTED_SCALE;
     }
+
     if (status != ECT_STATUS_OK) {
         return status;
     }
