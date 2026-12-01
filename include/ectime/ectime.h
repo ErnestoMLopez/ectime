@@ -27,6 +27,12 @@ extern "C" {
  * =======================================================================
  */
 
+/** SI seconds in one hour. */
+#define ECT_SECONDS_PER_HOUR 3600
+
+/** SI seconds in one nominal day. */
+#define ECT_SECONDS_PER_DAY 86400
+
 /** Milliseconds in one SI second. */
 #define ECT_MS_PER_SECOND 1000
 
@@ -39,8 +45,8 @@ extern "C" {
 /** Picoseconds in one SI second. */
 #define ECT_PS_PER_SECOND 1000000000000ULL
 
-/** SI seconds in one nominal day. */
-#define ECT_SECONDS_PER_DAY 86400
+/** Picoseconds in one hour. */
+#define ECT_PS_PER_HOUR (ECT_PS_PER_SECOND * ECT_SECONDS_PER_HOUR)
 
 /** Picoseconds in one nominal day. */
 #define ECT_PS_PER_DAY (ECT_PS_PER_SECOND * ECT_SECONDS_PER_DAY)
@@ -151,7 +157,7 @@ typedef struct ect_julian_date {
  * the GNSS natural units. For ECT_SCALE_GPST, ECT_SCALE_GST and ECT_SCALE_BDT, epoch is the full
  * week count since the scale reference epoch and psOfEpoch normalized to [0, ECT_PS_PER_WEEK). For
  * ECT_SCALE_GLOT, epoch is the full GLONASS day count since 1996-01-01 starting at 0 (notice that
- * it is not directly the GLONASS day NA in [1, 1461]), and psOfEpoch is the elapsed time within
+ * it is not directly the GLONASS day NT/NA in [1, 1461]), and psOfEpoch is the elapsed time within
  * that GLOT day. GLOT days may contain a positive leap second or omit one after a negative step, so
  * psOfEpoch is validated against the actual day length (86399 s, 86400 s or 86401 s).
  *
@@ -992,13 +998,13 @@ ect_status_t ectGnssTimeToGnssTime(
  *     fullEpoch = rollover * modulus + encodedEpoch
  *
  * For GLOT, psOfEpoch is in [0, ECT_PS_PER_DAY/ECT_PS_PER_DAY+-ECT_PS_PER_SECOND) depending on a
- * leap second presence and sign, encodedEpoch is the GLONASS day NA in [1, 1461] and
+ * leap second presence and sign, encodedEpoch is the GLONASS day NT/NA in [1, 1461] and
  * rollovers->glot is the four-year cycle N4 starting at 1:
  *
- *     fullEpoch = (N4 - 1) * 1461 + (NA - 1)
+ *     fullEpoch = (N4 - 1) * 1461 + (NT - 1)
  *
  * @param[in] scale Identifier of the time scale in which the GNSS fields must be expressed
- * @param[in] encodedEpoch GPST/GST/BDT week in modulo form, GLOT NA 4-year interval day
+ * @param[in] encodedEpoch GPST/GST/BDT week in modulo form, GLOT NT/NA 4-year interval day
  * @param[in] psOfEpoch Picoseconds in week/day in [0, LOD [ps])
  * @param[in] rollovers Pointer to a rollover count lookup table
  * @param[out] gnss Pointer to store the resulting GNSS time
@@ -1035,7 +1041,7 @@ ect_status_t ectGnssTimeFromEncodedWithRollovers(
  * @see ectGnssTimeFromEncodedWithRollovers
  *
  * @param[in] reference Pointer to the reference epoch used to disambiguate the encoded epoch
- * @param[in] encodedEpoch GPST/GST/BDT week in modulo form, GLOT NA 4-year interval day
+ * @param[in] encodedEpoch GPST/GST/BDT week in modulo form, GLOT NT/NA 4-year interval day
  * @param[in] psOfEpoch Picoseconds in week/day in [0, LOD [ps])
  * @param[out] gnss Pointer to store the resulting GNSS time
  * @retval ECT_STATUS_NULL_ARGUMENT if reference or gnss are NULL

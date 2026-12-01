@@ -25,9 +25,6 @@ extern "C" {
  * =======================================================================
  */
 
-/** Picoseconds from UTC midnight to 21:00 UTC. */
-#define ECT_GLOT_START_PS (75600ULL * ECT_PS_PER_SECOND)
-
 
 /* =======================================================================
  * [TYPEDEF]
@@ -65,7 +62,7 @@ static inline void
 ectGlotDayStartEpoch(const int32_t glotMjd, const uint32_t dat, ect_epoch_t* start)
 {
     start->mjd     = glotMjd - 1;
-    start->psOfDay = ECT_GLOT_START_PS + (uint64_t)dat * (uint64_t)ECT_PS_PER_SECOND;
+    start->psOfDay = 21 * ECT_PS_PER_HOUR + (uint64_t)dat * (uint64_t)ECT_PS_PER_SECOND;
 }
 
 ect_status_t ectGlotToTai(
