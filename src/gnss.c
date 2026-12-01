@@ -152,7 +152,8 @@ static ect_status_t ectGnssResolveWeek(
 /**
  * @brief Resolve GLONASS N4/NA to a full day since 1996-01-01.
  */
-static ect_status_t ectGnssResolveGlot(const uint32_t na, const uint32_t n4, uint32_t* fullEpoch)
+static ect_status_t
+ectGnssResolveGlotEpoch(const uint32_t na, const uint32_t n4, uint32_t* fullEpoch)
 {
     if (na < 1 || na > ECT_GLOT_DAYS_PER_CYCLE) {
         return ECT_STATUS_OUT_OF_RANGE;
@@ -552,7 +553,7 @@ ect_status_t ectGnssTimeFromEncodedWithRollovers(
         status = ectGnssResolveWeek(encodedEpoch, rollover->bdt, ECT_BDT_WEEK_MODULUS, &fullEpoch);
         break;
     case ECT_SCALE_GLOT:
-        status = ectGnssResolveGlot(encodedEpoch, rollover->glot, &fullEpoch);
+        status = ectGnssResolveGlotEpoch(encodedEpoch, rollover->glot, &fullEpoch);
         break;
     default:
         status = ECT_STATUS_UNSUPPORTED_SCALE;
