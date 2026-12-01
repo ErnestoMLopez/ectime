@@ -617,3 +617,102 @@ TEST_F(GnssTest, EpochToGnssTimeUnsupportedScales)
     ASSERT_EQ(ectEpochToGnssTime(&epoch, ECT_SCALE_UTC, &gnss), ECT_STATUS_UNSUPPORTED_SCALE);
     ASSERT_EQ(ectEpochToGnssTime(&epoch, ECT_SCALE_UT1, &gnss), ECT_STATUS_UNSUPPORTED_SCALE);
 }
+
+TEST_F(GnssTest, GnssTimeToGnssTimeNewerScalesAreRejected)
+{
+    ect_gnss_time_t gnss, target;
+
+    gnss.scale     = ECT_SCALE_GPST;
+    gnss.epoch     = 0;
+    gnss.psOfEpoch = 0;
+
+    ASSERT_NE(ectGnssTimeToGnssTime(&gnss, ECT_SCALE_GLOT, &target), ECT_STATUS_OK);
+    ASSERT_NE(ectGnssTimeToGnssTime(&gnss, ECT_SCALE_GST, &target), ECT_STATUS_OK);
+    ASSERT_NE(ectGnssTimeToGnssTime(&gnss, ECT_SCALE_BDT, &target), ECT_STATUS_OK);
+
+    gnss.scale     = ECT_SCALE_GLOT;
+    gnss.epoch     = 0;
+    gnss.psOfEpoch = 0;
+
+    ASSERT_NE(ectGnssTimeToGnssTime(&gnss, ECT_SCALE_GST, &target), ECT_STATUS_OK);
+    ASSERT_NE(ectGnssTimeToGnssTime(&gnss, ECT_SCALE_BDT, &target), ECT_STATUS_OK);
+
+    gnss.scale     = ECT_SCALE_GST;
+    gnss.epoch     = 0;
+    gnss.psOfEpoch = 0;
+
+    ASSERT_NE(ectGnssTimeToGnssTime(&gnss, ECT_SCALE_BDT, &target), ECT_STATUS_OK);
+}
+
+TEST_F(GnssTest, GnssTimeToGnssTimeGlonassOrigin)
+{
+    ect_gnss_time_t gnss, target;
+
+    gnss.scale     = ECT_SCALE_GLOT;
+    gnss.epoch     = 0;
+    gnss.psOfEpoch = 0;
+
+    /* GLONASS time origin is 1995/12/31 21:00:00 UTC, which is Sunday, i.e. a week start. At that
+     * day DAT = 29 s. GPST is always 19 s behind TAI. Thus the time of week is 21 h + DAT - GPS_TAI
+     */
+    ASSERT_EQ(ectGnssTimeToGnssTime(&gnss, ECT_SCALE_GPST, &target), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(target, 834, (75600 + 29 - 19) * ECT_PS_PER_SECOND);
+
+    gnss.scale     = ECT_SCALE_GLOT;
+    gnss.epoch     = 1461;
+    gnss.psOfEpoch = 0;
+
+    /* By the end of the first era (4-year interval) 3 leap seconds were added, so DAT = 32 s. That
+     * day is Friday, so we add 5 days to the time of week. */
+    ASSERT_EQ(ectGnssTimeToGnssTime(&gnss, ECT_SCALE_GPST, &target), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(target, 1042, 5 * ECT_PS_PER_DAY + (75600 + 32 - 19) * ECT_PS_PER_SECOND);
+}
+
+TEST_F(GnssTest, GnssTimeToGnssTimeGalileoOriginMatchesGps)
+{
+    ect_gnss_time_t gnss, target;
+
+    gnss.scale     = ECT_SCALE_GST;
+    gnss.epoch     = 0;
+    gnss.psOfEpoch = 0;
+
+    /* Galileo time origin is 1999/08/21 23:59:47 UTC, which coincides with the first rollover of
+     * the GPS time. They share the same 19 s offset to TAI, so they are clock aligned. */
+    ASSERT_EQ(ectGnssTimeToGnssTime(&gnss, ECT_SCALE_GPST, &target), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(target, 1024, 0);
+
+    gnss.scale     = ECT_SCALE_GPST;
+    gnss.epoch     = 1024;
+    gnss.psOfEpoch = 0;
+
+    ASSERT_EQ(ectGnssTimeToGnssTime(&gnss, ECT_SCALE_GST, &target), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(target, 0, 0);
+
+    gnss.scale     = ECT_SCALE_GPST;
+    gnss.epoch     = 2048;
+    gnss.psOfEpoch = 0;
+
+    ASSERT_EQ(ectGnssTimeToGnssTime(&gnss, ECT_SCALE_GST, &target), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(target, 1024, 0);
+}
+
+TEST_F(GnssTest, GnssTimeToGnssTimeBeiDouOrigin)
+{
+    ect_gnss_time_t gnss, target;
+
+    gnss.scale     = ECT_SCALE_BDT;
+    gnss.epoch     = 0;
+    gnss.psOfEpoch = 0;
+
+    /* BeiDou time origin is 2006/01/01 00:00:00 UTC. Its offset to TAI is 33 s, so its clock is
+     * constantly 14 s behind GPS. */
+    ASSERT_EQ(ectGnssTimeToGnssTime(&gnss, ECT_SCALE_GPST, &target), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(target, 1356, (33 - 19) * ECT_PS_PER_SECOND);
+
+    gnss.scale     = ECT_SCALE_BDT;
+    gnss.epoch     = 1234;
+    gnss.psOfEpoch = 5678;
+
+    ASSERT_EQ(ectGnssTimeToGnssTime(&gnss, ECT_SCALE_GPST, &target), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(target, 1356 + 1234, (33 - 19) * ECT_PS_PER_SECOND + 5678);
+}
