@@ -716,3 +716,62 @@ TEST_F(GnssTest, GnssTimeToGnssTimeBeiDouOrigin)
     ASSERT_EQ(ectGnssTimeToGnssTime(&gnss, ECT_SCALE_GPST, &target), ECT_STATUS_OK);
     EXPECT_GNSS_EQ(target, 1356 + 1234, (33 - 19) * ECT_PS_PER_SECOND + 5678);
 }
+
+TEST_F(GnssTest, GnssRolloversFromReferenceCurrent)
+{
+    ect_epoch_t reference;
+    ect_gnss_rollover_t rollovers;
+
+    /* Current rollovers (at 2026/12/01) */
+    ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_TAI, 61341, 0, &reference), ECT_STATUS_OK);
+
+    ASSERT_EQ(ectGnssRolloversFromReference(&reference, &rollovers), ECT_STATUS_OK);
+    EXPECT_EQ(rollovers.gpst, 2);
+    EXPECT_EQ(rollovers.gst, 0);
+    EXPECT_EQ(rollovers.bdt, 0);
+    EXPECT_EQ(rollovers.glot, 8);
+}
+
+TEST_F(GnssTest, GnssRolloversFromReferenceGalileoOrigin)
+{
+    ect_epoch_t reference;
+    ect_gnss_rollover_t rollovers;
+
+    /* Rollovers at Galileo time origin */
+    ect_gnss_time_t gnss;
+    gnss.scale     = ECT_SCALE_GST;
+    gnss.epoch     = 0;
+    gnss.psOfEpoch = 0;
+
+    ASSERT_EQ(ectEpochFromGnssTime(&gnss, &reference), ECT_STATUS_OK);
+
+    ASSERT_EQ(ectGnssRolloversFromReference(&reference, &rollovers), ECT_STATUS_OK);
+    EXPECT_EQ(rollovers.gpst, 1);
+    EXPECT_EQ(rollovers.gst, 0);
+    EXPECT_EQ(rollovers.bdt, 0);
+    EXPECT_EQ(rollovers.glot, 1);
+
+    /* One instant before that there should be no GPS rollover */
+    ect_duration_t duration = ectDurationFromPs(1);
+    ASSERT_EQ(ectEpochSub(&reference, &duration, &reference), ECT_STATUS_OK);
+
+    ASSERT_EQ(ectGnssRolloversFromReference(&reference, &rollovers), ECT_STATUS_OK);
+    EXPECT_EQ(rollovers.gpst, 0);
+    EXPECT_EQ(rollovers.gst, 0);
+    EXPECT_EQ(rollovers.bdt, 0);
+    EXPECT_EQ(rollovers.glot, 1);
+}
+
+TEST_F(GnssTest, GnssRolloversFromReferenceTooOldClampsRollovers)
+{
+    ect_epoch_t reference;
+    ect_gnss_rollover_t rollovers;
+
+    ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_TAI, 40000, 0, &reference), ECT_STATUS_OK);
+
+    ASSERT_EQ(ectGnssRolloversFromReference(&reference, &rollovers), ECT_STATUS_OK);
+    EXPECT_EQ(rollovers.gpst, 0);
+    EXPECT_EQ(rollovers.gst, 0);
+    EXPECT_EQ(rollovers.bdt, 0);
+    EXPECT_EQ(rollovers.glot, 1);
+}
