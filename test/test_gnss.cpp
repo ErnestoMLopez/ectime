@@ -71,6 +71,8 @@ TEST(GnssInternalTest, GnssValidateSuccess)
 {
     ect_gnss_time_t gnss;
 
+    ectLeapReset();
+
     gnss.scale     = ECT_SCALE_GPST;
     gnss.epoch     = 0;
     gnss.psOfEpoch = ECT_PS_PER_WEEK - 1;
