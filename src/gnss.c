@@ -186,47 +186,47 @@ static ect_status_t ectGnssResolveEpochToNearest(
         const uint32_t referenceEpoch,
         uint32_t* fullEpoch)
 {
-    uint32_t modulus;
-    uint32_t base;
-    uint32_t referenceResidue;
+    int32_t modulus;
+    uint32_t epochModulo;
+    uint32_t referenceEpochModulo;
 
     switch (scale) {
     case ECT_SCALE_GPST:
-        modulus          = ECT_GPST_WEEK_MODULUS;
-        base             = encodedEpoch;
-        referenceResidue = referenceEpoch & (ECT_GPST_WEEK_MODULUS - 1U);
+        modulus              = ECT_GPST_WEEK_MODULUS;
+        epochModulo          = encodedEpoch;
+        referenceEpochModulo = referenceEpoch & (ECT_GPST_WEEK_MODULUS - 1U);
         break;
     case ECT_SCALE_GST:
-        modulus          = ECT_GST_WEEK_MODULUS;
-        base             = encodedEpoch;
-        referenceResidue = referenceEpoch & (ECT_GST_WEEK_MODULUS - 1U);
+        modulus              = ECT_GST_WEEK_MODULUS;
+        epochModulo          = encodedEpoch;
+        referenceEpochModulo = referenceEpoch & (ECT_GST_WEEK_MODULUS - 1U);
         break;
     case ECT_SCALE_BDT:
-        modulus          = ECT_BDT_WEEK_MODULUS;
-        base             = encodedEpoch;
-        referenceResidue = referenceEpoch & (ECT_BDT_WEEK_MODULUS - 1U);
+        modulus              = ECT_BDT_WEEK_MODULUS;
+        epochModulo          = encodedEpoch;
+        referenceEpochModulo = referenceEpoch & (ECT_BDT_WEEK_MODULUS - 1U);
         break;
     case ECT_SCALE_GLOT:
         if (encodedEpoch < 1 || encodedEpoch > ECT_GLOT_DAYS_PER_CYCLE) {
             return ECT_STATUS_OUT_OF_RANGE;
         }
-        modulus          = ECT_GLOT_DAYS_PER_CYCLE;
-        base             = encodedEpoch - 1;
-        referenceResidue = referenceEpoch % (uint32_t)ECT_GLOT_DAYS_PER_CYCLE;
+        modulus              = ECT_GLOT_DAYS_PER_CYCLE;
+        epochModulo          = encodedEpoch - 1;
+        referenceEpochModulo = referenceEpoch % (uint32_t)ECT_GLOT_DAYS_PER_CYCLE;
         break;
     default:
         return ECT_STATUS_UNSUPPORTED_SCALE;
     }
 
-    if (base >= modulus) {
+    if (epochModulo >= (uint32_t)modulus) {
         return ECT_STATUS_OUT_OF_RANGE;
     }
 
-    int32_t delta = (int32_t)base - (int32_t)referenceResidue;
-    if (2 * delta > (int32_t)modulus) {
-        delta -= (int32_t)modulus;
-    } else if (2 * delta <= -(int32_t)modulus) {
-        delta += (int32_t)modulus;
+    int32_t delta = (int32_t)epochModulo - (int32_t)referenceEpochModulo;
+    if (delta > modulus / 2) {
+        delta -= modulus;
+    } else if (delta <= -modulus / 2) {
+        delta += modulus;
     }
 
     const int64_t resolvedEpoch = (int64_t)referenceEpoch + (int64_t)delta;
