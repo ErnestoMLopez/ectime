@@ -530,7 +530,6 @@ ect_status_t ectGnssTimeFromEncodedWithRollovers(
         const ect_gnss_rollover_t* rollover,
         ect_gnss_time_t* gnss)
 {
-    ect_gnss_time_t candidate;
     uint32_t fullEpoch;
     ect_status_t status;
 
@@ -563,16 +562,14 @@ ect_status_t ectGnssTimeFromEncodedWithRollovers(
         return status;
     }
 
-    candidate.scale     = scale;
-    candidate.epoch     = fullEpoch;
-    candidate.psOfEpoch = psOfEpoch;
+    gnss->scale     = scale;
+    gnss->epoch     = fullEpoch;
+    gnss->psOfEpoch = psOfEpoch;
 
-    status = ectGnssValidate(&candidate);
+    status = ectGnssValidate(gnss);
     if (status != ECT_STATUS_OK) {
         return status;
     }
-
-    *gnss = candidate;
 
     return ECT_STATUS_OK;
 }
@@ -583,7 +580,6 @@ ect_status_t ectGnssTimeFromEncodedBounded(
         const uint64_t psOfEpoch,
         ect_gnss_time_t* gnss)
 {
-    ect_gnss_time_t candidate;
     uint32_t fullEpoch;
     ect_status_t status;
 
@@ -600,16 +596,14 @@ ect_status_t ectGnssTimeFromEncodedBounded(
         return status;
     }
 
-    candidate.scale     = reference->scale;
-    candidate.epoch     = fullEpoch;
-    candidate.psOfEpoch = psOfEpoch;
+    gnss->scale     = reference->scale;
+    gnss->epoch     = fullEpoch;
+    gnss->psOfEpoch = psOfEpoch;
 
-    status = ectGnssValidate(&candidate);
+    status = ectGnssValidate(gnss);
     if (status != ECT_STATUS_OK) {
         return status;
     }
-
-    *gnss = candidate;
 
     return ECT_STATUS_OK;
 }
