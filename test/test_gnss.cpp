@@ -717,6 +717,43 @@ TEST_F(GnssTest, GnssTimeToGnssTimeBeiDouOrigin)
     EXPECT_GNSS_EQ(target, 1356 + 1234, (33 - 19) * ECT_PS_PER_SECOND + 5678);
 }
 
+TEST_F(GnssTest, GnssTimeToGnssTimeSameScale)
+{
+    ect_gnss_time_t gnss, target;
+
+    gnss.scale     = ECT_SCALE_GPST;
+    gnss.epoch     = 0;
+    gnss.psOfEpoch = 0;
+
+    ASSERT_EQ(ectGnssTimeToGnssTime(&gnss, ECT_SCALE_GPST, &target), ECT_STATUS_OK);
+    EXPECT_EQ(target.scale, ECT_SCALE_GPST);
+    EXPECT_GNSS_EQ(target, 0, 0);
+
+    gnss.scale     = ECT_SCALE_GST;
+    gnss.epoch     = 0;
+    gnss.psOfEpoch = 0;
+
+    ASSERT_EQ(ectGnssTimeToGnssTime(&gnss, ECT_SCALE_GST, &target), ECT_STATUS_OK);
+    EXPECT_EQ(target.scale, ECT_SCALE_GST);
+    EXPECT_GNSS_EQ(target, 0, 0);
+
+    gnss.scale     = ECT_SCALE_BDT;
+    gnss.epoch     = 0;
+    gnss.psOfEpoch = 0;
+
+    ASSERT_EQ(ectGnssTimeToGnssTime(&gnss, ECT_SCALE_BDT, &target), ECT_STATUS_OK);
+    EXPECT_EQ(target.scale, ECT_SCALE_BDT);
+    EXPECT_GNSS_EQ(target, 0, 0);
+
+    gnss.scale     = ECT_SCALE_GLOT;
+    gnss.epoch     = 1;
+    gnss.psOfEpoch = 0;
+
+    ASSERT_EQ(ectGnssTimeToGnssTime(&gnss, ECT_SCALE_GLOT, &target), ECT_STATUS_OK);
+    EXPECT_EQ(target.scale, ECT_SCALE_GLOT);
+    EXPECT_GNSS_EQ(target, 1, 0);
+}
+
 TEST_F(GnssTest, GnssTimeFromEncodedWithRolloversGps)
 {
     ect_gnss_time_t gnss;
@@ -1290,6 +1327,18 @@ TEST_F(GnssTest, GnssTimeFromEncodedWithRolloversOutOfRangeEncodedEpochs)
     ASSERT_EQ(
             ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_GLOT, 1462, 0, &rollovers, &gnss),
             ECT_STATUS_OUT_OF_RANGE);
+}
+
+TEST_F(GnssTest, GnssTimeFromEncodedWithRolloversInvalidRollover)
+{
+    ect_gnss_time_t gnss;
+    ect_gnss_rollover_t rollovers;
+
+    rollovers.glot = 0;
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_GLOT, 1, 0, &rollovers, &gnss),
+            ECT_STATUS_INVALID_ARGUMENT);
 }
 
 TEST_F(GnssTest, GnssTimeFromEncodedWithRolloversInvalidTimeScales)
