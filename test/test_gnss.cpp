@@ -1365,6 +1365,1008 @@ TEST_F(GnssTest, GnssTimeFromEncodedWithRolloversInvalidTimeScales)
             ECT_STATUS_UNSUPPORTED_SCALE);
 }
 
+TEST_F(GnssTest, GnssTimeFromEncodedBoundedGpsReferenceStartOfEpoch)
+{
+    ect_gnss_time_t reference;
+    ect_gnss_time_t gnss;
+
+    reference.scale     = ECT_SCALE_GPST;
+    reference.psOfEpoch = 0;
+
+    /* Reference: Starting epoch */
+    reference.epoch = 0;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 0, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 0, 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 0, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 0, ECT_PS_PER_WEEK - 1);
+
+    /* Reference near start of era */
+    reference.epoch = 10;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 10, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 10, 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 10, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 10, ECT_PS_PER_WEEK - 1);
+
+    /* Reference near end of era */
+    reference.epoch = 1014;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1034, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1024, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 1014, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1014, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1034, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1024, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 1014, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1014, 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 10, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1034, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 0, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1024, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 1014, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1014, ECT_PS_PER_WEEK - 1);
+
+    /* Reference at start of era */
+    reference.epoch = 1024;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1034, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1024, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 1014, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1014, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1034, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1024, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 1014, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1014, 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 10, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1034, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 0, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1024, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 1014, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1014, ECT_PS_PER_WEEK - 1);
+
+    /* Reference near start of era */
+    reference.epoch = 1034;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1034, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1024, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 1014, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1014, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1034, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1024, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 1014, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1014, 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 10, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1034, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 0, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1024, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 1014, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1014, ECT_PS_PER_WEEK - 1);
+
+    /* Reference near end of era */
+    reference.epoch = 2038;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2058, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2048, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 1014, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2038, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2058, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2048, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 1014, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2038, 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 10, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2058, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 0, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2048, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 1014, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2038, ECT_PS_PER_WEEK - 1);
+
+    /* Reference at start of era */
+    reference.epoch = 2048;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2058, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2048, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 1014, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2038, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2058, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2048, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 1014, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2038, 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 10, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2058, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 0, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2048, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 1014, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2038, ECT_PS_PER_WEEK - 1);
+}
+
+TEST_F(GnssTest, GnssTimeFromEncodedBoundedGpsReferenceEndOfEpoch)
+{
+    ect_gnss_time_t reference;
+    ect_gnss_time_t gnss;
+
+    /* It doesn't matter if the reference is near the end of epoch. Only its unambiguous full epoch
+     * is needed to resolve the input encoded epoch. */
+    reference.scale     = ECT_SCALE_GPST;
+    reference.psOfEpoch = ECT_PS_PER_WEEK - 1;
+
+    /* Reference: Starting epoch */
+    reference.epoch = 0;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 0, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 0, 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 0, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 0, ECT_PS_PER_WEEK - 1);
+
+    /* Reference near start of era */
+    reference.epoch = 10;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 10, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 10, 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 10, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 10, ECT_PS_PER_WEEK - 1);
+
+    /* Reference near end of era */
+    reference.epoch = 1014;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1034, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1024, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 1014, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1014, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1034, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1024, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 1014, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1014, 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 10, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1034, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 0, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1024, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 1014, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1014, ECT_PS_PER_WEEK - 1);
+
+    /* Reference at start of era */
+    reference.epoch = 1024;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1034, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1024, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 1014, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1014, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1034, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1024, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 1014, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1014, 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 10, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1034, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 0, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1024, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 1014, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1014, ECT_PS_PER_WEEK - 1);
+
+    /* Reference near start of era */
+    reference.epoch = 1034;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1034, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1024, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 1014, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1014, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1034, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1024, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 1014, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1014, 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 10, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1034, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 0, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1024, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 1014, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1014, ECT_PS_PER_WEEK - 1);
+
+    /* Reference near end of era */
+    reference.epoch = 2038;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2058, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2048, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 1014, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2038, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2058, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2048, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 1014, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2038, 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 10, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2058, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 0, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2048, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 1014, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2038, ECT_PS_PER_WEEK - 1);
+
+    /* Reference at start of era */
+    reference.epoch = 2048;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2058, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2048, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 1014, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2038, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2058, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2048, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 1014, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2038, 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 10, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2058, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 0, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2048, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 1014, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2038, ECT_PS_PER_WEEK - 1);
+}
+
+TEST_F(GnssTest, GnssTimeFromEncodedBoundedGalileoReferenceStartOfEpoch)
+{
+    ect_gnss_time_t reference;
+    ect_gnss_time_t gnss;
+
+    reference.scale     = ECT_SCALE_GST;
+    reference.psOfEpoch = 0;
+
+    /* Reference: Starting epoch */
+    reference.epoch = 0;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 0, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 0, 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 0, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 0, ECT_PS_PER_WEEK - 1);
+
+    /* Reference near start of era */
+    reference.epoch = 10;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 10, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 10, 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 10, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 10, ECT_PS_PER_WEEK - 1);
+
+    /* Reference near end of era */
+    reference.epoch = 4086;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4106, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4096, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 4086, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4086, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4106, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4096, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 4086, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4086, 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 10, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4106, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 0, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4096, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 4086, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4086, ECT_PS_PER_WEEK - 1);
+
+    /* Reference at start of era */
+    reference.epoch = 4096;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4106, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4096, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 4086, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4086, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4106, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4096, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 4086, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4086, 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 10, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4106, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 0, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4096, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 4086, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4086, ECT_PS_PER_WEEK - 1);
+
+    /* Reference near start of era */
+    reference.epoch = 4106;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4106, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4096, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 4086, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4086, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4106, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4096, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 4086, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4086, 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 10, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4106, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 0, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4096, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 4086, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4086, ECT_PS_PER_WEEK - 1);
+
+    /* Reference near end of era */
+    reference.epoch = 8182;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8202, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8192, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 4086, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8182, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8202, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8192, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 4086, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8182, 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 10, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8202, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 0, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8192, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 4086, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8182, ECT_PS_PER_WEEK - 1);
+
+    /* Reference at start of era */
+    reference.epoch = 8192;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8202, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8192, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 4086, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8182, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8202, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8192, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 4086, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8182, 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 10, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8202, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 0, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8192, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 4086, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8182, ECT_PS_PER_WEEK - 1);
+}
+
+TEST_F(GnssTest, GnssTimeFromEncodedBoundedGalileoReferenceEndOfEpoch)
+{
+    ect_gnss_time_t reference;
+    ect_gnss_time_t gnss;
+
+    /* It doesn't matter if the reference is near the end of epoch. Only its unambiguous full epoch
+     * is needed to resolve the input encoded epoch. */
+    reference.scale     = ECT_SCALE_GST;
+    reference.psOfEpoch = ECT_PS_PER_WEEK - 1;
+
+    /* Reference: Starting epoch */
+    reference.epoch = 0;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 0, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 0, 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 0, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 0, ECT_PS_PER_WEEK - 1);
+
+    /* Reference near start of era */
+    reference.epoch = 10;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 10, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 10, 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 10, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 10, ECT_PS_PER_WEEK - 1);
+
+    /* Reference near end of era */
+    reference.epoch = 4086;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4106, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4096, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 4086, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4086, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4106, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4096, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 4086, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4086, 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 10, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4106, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 0, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4096, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 4086, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4086, ECT_PS_PER_WEEK - 1);
+
+    /* Reference at start of era */
+    reference.epoch = 4096;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4106, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4096, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 4086, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4086, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4106, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4096, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 4086, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4086, 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 10, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4106, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 0, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4096, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 4086, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4086, ECT_PS_PER_WEEK - 1);
+
+    /* Reference near start of era */
+    reference.epoch = 4106;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4106, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4096, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 4086, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4086, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4106, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4096, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 4086, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4086, 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 10, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4106, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 0, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4096, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 4086, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4086, ECT_PS_PER_WEEK - 1);
+
+    /* Reference near end of era */
+    reference.epoch = 8182;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8202, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8192, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 4086, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8182, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8202, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8192, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 4086, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8182, 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 10, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8202, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 0, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8192, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 4086, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8182, ECT_PS_PER_WEEK - 1);
+
+    /* Reference at start of era */
+    reference.epoch = 8192;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8202, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8192, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 4086, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8182, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8202, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8192, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 4086, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8182, 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 10, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8202, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 0, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8192, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 4086, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8182, ECT_PS_PER_WEEK - 1);
+}
+
+TEST_F(GnssTest, GnssTimeFromEncodedBoundedBeiDouReferenceStartOfEpoch)
+{
+    ect_gnss_time_t reference;
+    ect_gnss_time_t gnss;
+
+    reference.scale     = ECT_SCALE_BDT;
+    reference.psOfEpoch = 0;
+
+    /* Reference: Starting epoch */
+    reference.epoch = 0;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 0, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 0, 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 0, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 0, ECT_PS_PER_WEEK - 1);
+
+    /* Reference near start of era */
+    reference.epoch = 10;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 10, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 10, 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 10, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 10, ECT_PS_PER_WEEK - 1);
+
+    /* Reference near end of era */
+    reference.epoch = 8182;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8202, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8192, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 8182, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8182, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8202, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8192, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 8182, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8182, 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 10, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8202, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 0, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8192, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 8182, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8182, ECT_PS_PER_WEEK - 1);
+
+    /* Reference at start of era */
+    reference.epoch = 8192;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8202, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8192, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 8182, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8182, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8202, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8192, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 8182, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8182, 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 10, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8202, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 0, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8192, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 8182, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8182, ECT_PS_PER_WEEK - 1);
+
+    /* Reference near start of era */
+    reference.epoch = 8202;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8202, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8192, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 8182, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8182, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8202, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8192, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 8182, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8182, 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 10, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8202, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 0, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8192, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 8182, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8182, ECT_PS_PER_WEEK - 1);
+
+    /* Reference near end of era */
+    reference.epoch = 16374;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 16394, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 16384, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 8182, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 16374, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 16394, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 16384, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 8182, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 16374, 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 10, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 16394, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 0, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 16384, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 8182, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 16374, ECT_PS_PER_WEEK - 1);
+
+    /* Reference at start of era */
+    reference.epoch = 16384;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 16394, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 16384, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 8182, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 16374, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 16394, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 16384, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 8182, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 16374, 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 10, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 16394, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 0, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 16384, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 8182, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 16374, ECT_PS_PER_WEEK - 1);
+}
+
+TEST_F(GnssTest, GnssTimeFromEncodedBoundedBeiDouReferenceEndOfEpoch)
+{
+    ect_gnss_time_t reference;
+    ect_gnss_time_t gnss;
+
+    /* It doesn't matter if the reference is near the end of epoch. Only its unambiguous full epoch
+     * is needed to resolve the input encoded epoch. */
+    reference.scale     = ECT_SCALE_BDT;
+    reference.psOfEpoch = ECT_PS_PER_WEEK - 1;
+
+    /* Reference: Starting epoch */
+    reference.epoch = 0;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 0, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 0, 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 0, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 0, ECT_PS_PER_WEEK - 1);
+
+    /* Reference near start of era */
+    reference.epoch = 10;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 10, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 10, 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 10, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 10, ECT_PS_PER_WEEK - 1);
+
+    /* Reference near end of era */
+    reference.epoch = 8182;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8202, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8192, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 8182, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8182, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8202, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8192, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 8182, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8182, 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 10, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8202, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 0, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8192, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 8182, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8182, ECT_PS_PER_WEEK - 1);
+
+    /* Reference at start of era */
+    reference.epoch = 8192;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8202, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8192, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 8182, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8182, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8202, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8192, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 8182, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8182, 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 10, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8202, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 0, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8192, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 8182, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8182, ECT_PS_PER_WEEK - 1);
+
+    /* Reference near start of era */
+    reference.epoch = 8202;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8202, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8192, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 8182, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8182, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8202, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8192, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 8182, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8182, 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 10, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8202, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 0, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8192, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 8182, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8182, ECT_PS_PER_WEEK - 1);
+
+    /* Reference near end of era */
+    reference.epoch = 16374;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 16394, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 16384, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 8182, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 16374, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 16394, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 16384, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 8182, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 16374, 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 10, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 16394, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 0, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 16384, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 8182, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 16374, ECT_PS_PER_WEEK - 1);
+
+    /* Reference at start of era */
+    reference.epoch = 16384;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 16394, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 16384, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 8182, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 16374, 0);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 10, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 16394, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 16384, 1);
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 8182, 1, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 16374, 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 10, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 16394, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 0, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 16384, ECT_PS_PER_WEEK - 1);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 8182, ECT_PS_PER_WEEK - 1, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 16374, ECT_PS_PER_WEEK - 1);
+}
+
 TEST_F(GnssTest, GnssRolloversFromReferenceCurrent)
 {
     ect_epoch_t reference;
