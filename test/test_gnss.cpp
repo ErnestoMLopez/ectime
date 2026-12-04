@@ -717,6 +717,605 @@ TEST_F(GnssTest, GnssTimeToGnssTimeBeiDouOrigin)
     EXPECT_GNSS_EQ(target, 1356 + 1234, (33 - 19) * ECT_PS_PER_SECOND + 5678);
 }
 
+TEST_F(GnssTest, GnssTimeFromEncodedWithRolloversGps)
+{
+    ect_gnss_time_t gnss;
+    ect_gnss_rollover_t rollovers;
+
+    rollovers.gpst = 0;
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_GPST, 0, 0, &rollovers, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 0, 0);
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_GPST, 555, 0, &rollovers, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 555, 0);
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_GPST, 1023, 0, &rollovers, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1023, 0);
+
+    rollovers.gpst = 1;
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_GPST, 0, 0, &rollovers, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1024, 0);
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_GPST, 555, 0, &rollovers, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1024 + 555, 0);
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_GPST, 1023, 0, &rollovers, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1024 + 1023, 0);
+
+    rollovers.gpst = 2;
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_GPST, 0, 0, &rollovers, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2 * 1024, 0);
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_GPST, 555, 0, &rollovers, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2 * 1024 + 555, 0);
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_GPST, 1023, 0, &rollovers, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2 * 1024 + 1023, 0);
+}
+
+TEST_F(GnssTest, GnssTimeFromEncodedWithRolloversGalileo)
+{
+    ect_gnss_time_t gnss;
+    ect_gnss_rollover_t rollovers;
+
+    rollovers.gst = 0;
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_GST, 0, 0, &rollovers, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 0, 0);
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_GST, 555, 0, &rollovers, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 555, 0);
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_GST, 4095, 0, &rollovers, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4095, 0);
+
+    rollovers.gst = 1;
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_GST, 0, 0, &rollovers, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4096, 0);
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_GST, 555, 0, &rollovers, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4096 + 555, 0);
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_GST, 4095, 0, &rollovers, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 4096 + 4095, 0);
+
+    rollovers.gst = 2;
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_GST, 0, 0, &rollovers, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2 * 4096, 0);
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_GST, 555, 0, &rollovers, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2 * 4096 + 555, 0);
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_GST, 4095, 0, &rollovers, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2 * 4096 + 4095, 0);
+}
+
+TEST_F(GnssTest, GnssTimeFromEncodedWithRolloversBeiDou)
+{
+    ect_gnss_time_t gnss;
+    ect_gnss_rollover_t rollovers;
+
+    rollovers.bdt = 0;
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_BDT, 0, 0, &rollovers, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 0, 0);
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_BDT, 555, 0, &rollovers, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 555, 0);
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_BDT, 8191, 0, &rollovers, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8191, 0);
+
+    rollovers.bdt = 1;
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_BDT, 0, 0, &rollovers, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8192, 0);
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_BDT, 555, 0, &rollovers, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8192 + 555, 0);
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_BDT, 8191, 0, &rollovers, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 8192 + 8191, 0);
+
+    rollovers.bdt = 2;
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_BDT, 0, 0, &rollovers, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2 * 8192, 0);
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_BDT, 555, 0, &rollovers, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2 * 8192 + 555, 0);
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_BDT, 8191, 0, &rollovers, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2 * 8192 + 8191, 0);
+}
+
+TEST_F(GnssTest, GnssTimeFromEncodedWithRolloversGlonass)
+{
+    ect_gnss_time_t gnss;
+    ect_gnss_rollover_t rollovers;
+
+    /* GLONASS rollover field is the N4 interval, so it starts at 1. The encodedEpoch is the NT/NA
+     * day in the 4-year interval, so it starts at 1 and can reach 1461. However, the full epoch
+     * stored in the gnss struct is the continuous count of days since its start, so it will not
+     * coincide with the NT/NA day. */
+    rollovers.glot = 1;
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_GLOT, 1, 0, &rollovers, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 0, 0);
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_GLOT, 555, 0, &rollovers, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 555 - 1, 0);
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_GLOT, 1461, 0, &rollovers, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1461 - 1, 0);
+
+    rollovers.glot = 2;
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_GLOT, 1, 0, &rollovers, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1461, 0);
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_GLOT, 555, 0, &rollovers, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1461 + 555 - 1, 0);
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_GLOT, 1461, 0, &rollovers, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1461 + 1461 - 1, 0);
+
+    rollovers.glot = 3;
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_GLOT, 1, 0, &rollovers, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2 * 1461, 0);
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_GLOT, 555, 0, &rollovers, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2 * 1461 + 555 - 1, 0);
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_GLOT, 1461, 0, &rollovers, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2 * 1461 + 1461 - 1, 0);
+}
+
+TEST_F(GnssTest, GnssTimeFromEncodedWithRolloversCurrent)
+{
+    ect_gnss_time_t gnss;
+    ect_gnss_rollover_t rollovers;
+
+    /* Test epoch: 2026/12/01 12:00:00 UTC */
+    rollovers.gpst = 2;
+    rollovers.gst  = 0;
+    rollovers.bdt  = 0;
+    rollovers.glot = 8;
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(
+                    ECT_SCALE_GPST,
+                    399,
+                    2 * ECT_PS_PER_DAY + 12 * ECT_PS_PER_HOUR + 18 * ECT_PS_PER_SECOND,
+                    &rollovers,
+                    &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 2447, 2 * ECT_PS_PER_DAY + 12 * ECT_PS_PER_HOUR + 18 * ECT_PS_PER_SECOND);
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(
+                    ECT_SCALE_GST,
+                    1423,
+                    2 * ECT_PS_PER_DAY + 12 * ECT_PS_PER_HOUR + 18 * ECT_PS_PER_SECOND,
+                    &rollovers,
+                    &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1423, 2 * ECT_PS_PER_DAY + 12 * ECT_PS_PER_HOUR + 18 * ECT_PS_PER_SECOND);
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(
+                    ECT_SCALE_BDT,
+                    1091,
+                    2 * ECT_PS_PER_DAY + 12 * ECT_PS_PER_HOUR + 4 * ECT_PS_PER_SECOND,
+                    &rollovers,
+                    &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 1091, 2 * ECT_PS_PER_DAY + 12 * ECT_PS_PER_HOUR + 4 * ECT_PS_PER_SECOND);
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(
+                    ECT_SCALE_GLOT,
+                    1066,
+                    (12 + 3) * ECT_PS_PER_HOUR,
+                    &rollovers,
+                    &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 11292, (12 + 3) * ECT_PS_PER_HOUR);
+}
+
+TEST_F(GnssTest, GnssTimeFromEncodedWithRolloversGlonassAtPositiveLeapSecond)
+{
+    ect_epoch_t epoch;
+    ect_gnss_time_t gnss;
+    ect_gnss_rollover_t rollovers;
+
+    /* Test case: Adding a positive leap second on 2027/01/01 00:00:00 UTC. */
+    ASSERT_EQ(ectLeapAdd(61406, 38), ECT_STATUS_OK);
+
+    rollovers.gpst = 2;
+    rollovers.gst  = 0;
+    rollovers.bdt  = 0;
+    rollovers.glot = 8;
+
+    /* Test the instant at which the negative leap second occur */
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(
+                    ECT_SCALE_GLOT,
+                    1097,
+                    3 * ECT_PS_PER_HOUR,
+                    &rollovers,
+                    &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 11323, 3 * ECT_PS_PER_HOUR);
+
+    ASSERT_EQ(ectEpochFromGnssTime(&gnss, &epoch), ECT_STATUS_OK);
+    EXPECT_EPOCH_EQ(epoch, 61406, 37 * ECT_PS_PER_SECOND);
+
+    ASSERT_EQ(ectEpochToGnssTime(&epoch, ECT_SCALE_GLOT, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 11323, 3 * ECT_PS_PER_HOUR);
+
+    /* Now test the instant one second later. As the input is elapsed psOfEpoch, the positive leap
+     * second should not produce any shift here */
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(
+                    ECT_SCALE_GLOT,
+                    1097,
+                    3 * ECT_PS_PER_HOUR + ECT_PS_PER_SECOND,
+                    &rollovers,
+                    &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 11323, 3 * ECT_PS_PER_HOUR + ECT_PS_PER_SECOND);
+
+    ASSERT_EQ(ectEpochFromGnssTime(&gnss, &epoch), ECT_STATUS_OK);
+    EXPECT_EPOCH_EQ(epoch, 61406, 38 * ECT_PS_PER_SECOND);
+
+    ASSERT_EQ(ectEpochToGnssTime(&epoch, ECT_SCALE_GLOT, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 11323, 3 * ECT_PS_PER_HOUR + ECT_PS_PER_SECOND);
+
+    /* Finally test the instant one second before the end of the GLONASS day. This would be the last
+     * accepted elapsed time. */
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(
+                    ECT_SCALE_GLOT,
+                    1097,
+                    24 * ECT_PS_PER_HOUR + ECT_PS_PER_SECOND - 1,
+                    &rollovers,
+                    &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 11323, 24 * ECT_PS_PER_HOUR + ECT_PS_PER_SECOND - 1);
+
+    ASSERT_EQ(ectEpochFromGnssTime(&gnss, &epoch), ECT_STATUS_OK);
+    EXPECT_EPOCH_EQ(
+            epoch,
+            61406,
+            37 * ECT_PS_PER_SECOND + 21 * ECT_PS_PER_HOUR + ECT_PS_PER_SECOND - 1);
+
+    ASSERT_EQ(ectEpochToGnssTime(&epoch, ECT_SCALE_GLOT, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 11323, 24 * ECT_PS_PER_HOUR + ECT_PS_PER_SECOND - 1);
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(
+                    ECT_SCALE_GLOT,
+                    1097,
+                    24 * ECT_PS_PER_HOUR + ECT_PS_PER_SECOND,
+                    &rollovers,
+                    &gnss),
+            ECT_STATUS_OUT_OF_RANGE);
+
+    /* Now test the instant at the start of the next GLONASS day. */
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_GLOT, 1098, 0, &rollovers, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 11324, 0);
+
+    ASSERT_EQ(ectEpochFromGnssTime(&gnss, &epoch), ECT_STATUS_OK);
+    EXPECT_EPOCH_EQ(
+            epoch,
+            61406,
+            37 * ECT_PS_PER_SECOND + 21 * ECT_PS_PER_HOUR + ECT_PS_PER_SECOND);
+
+    ASSERT_EQ(ectEpochToGnssTime(&epoch, ECT_SCALE_GLOT, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 11324, 0);
+}
+
+TEST_F(GnssTest, GnssTimeFromEncodedWithRolloversGlonassAtNegativeLeapSecond)
+{
+    ect_epoch_t epoch;
+    ect_gnss_time_t gnss;
+    ect_gnss_rollover_t rollovers;
+
+    /* Test case: Adding a negative leap second on 2027/01/01 00:00:00 UTC. */
+    ASSERT_EQ(ectLeapAdd(61406, 36), ECT_STATUS_OK);
+
+    rollovers.gpst = 2;
+    rollovers.gst  = 0;
+    rollovers.bdt  = 0;
+    rollovers.glot = 8;
+
+    /* Test the instant at which the negative leap second occur */
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(
+                    ECT_SCALE_GLOT,
+                    1097,
+                    3 * ECT_PS_PER_HOUR - ECT_PS_PER_SECOND,
+                    &rollovers,
+                    &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 11323, 3 * ECT_PS_PER_HOUR - ECT_PS_PER_SECOND);
+
+    ASSERT_EQ(ectEpochFromGnssTime(&gnss, &epoch), ECT_STATUS_OK);
+    EXPECT_EPOCH_EQ(epoch, 61406, 36 * ECT_PS_PER_SECOND);
+
+    ASSERT_EQ(ectEpochToGnssTime(&epoch, ECT_SCALE_GLOT, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 11323, 3 * ECT_PS_PER_HOUR - ECT_PS_PER_SECOND);
+
+    /* Now test the instant one second later. As the input is elapsed psOfEpoch, the negative leap
+     * second should not produce any shift here */
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(
+                    ECT_SCALE_GLOT,
+                    1097,
+                    3 * ECT_PS_PER_HOUR,
+                    &rollovers,
+                    &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 11323, 3 * ECT_PS_PER_HOUR);
+
+    ASSERT_EQ(ectEpochFromGnssTime(&gnss, &epoch), ECT_STATUS_OK);
+    EXPECT_EPOCH_EQ(epoch, 61406, 37 * ECT_PS_PER_SECOND);
+
+    ASSERT_EQ(ectEpochToGnssTime(&epoch, ECT_SCALE_GLOT, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 11323, 3 * ECT_PS_PER_HOUR);
+
+    /* Finally test the instant one second before the end of the GLONASS day. This would be the last
+     * accepted elapsed time, because the negative leap second shortened the LOD. */
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(
+                    ECT_SCALE_GLOT,
+                    1097,
+                    24 * ECT_PS_PER_HOUR - ECT_PS_PER_SECOND - 1,
+                    &rollovers,
+                    &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 11323, 24 * ECT_PS_PER_HOUR - ECT_PS_PER_SECOND - 1);
+
+    ASSERT_EQ(ectEpochFromGnssTime(&gnss, &epoch), ECT_STATUS_OK);
+    EXPECT_EPOCH_EQ(
+            epoch,
+            61406,
+            37 * ECT_PS_PER_SECOND + 21 * ECT_PS_PER_HOUR - ECT_PS_PER_SECOND - 1);
+
+    ASSERT_EQ(ectEpochToGnssTime(&epoch, ECT_SCALE_GLOT, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 11323, 24 * ECT_PS_PER_HOUR - ECT_PS_PER_SECOND - 1);
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(
+                    ECT_SCALE_GLOT,
+                    1097,
+                    24 * ECT_PS_PER_HOUR - ECT_PS_PER_SECOND,
+                    &rollovers,
+                    &gnss),
+            ECT_STATUS_OUT_OF_RANGE);
+
+    /* Now test the instant at the start of the next GLONASS day. */
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_GLOT, 1098, 0, &rollovers, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 11324, 0);
+
+    ASSERT_EQ(ectEpochFromGnssTime(&gnss, &epoch), ECT_STATUS_OK);
+    EXPECT_EPOCH_EQ(
+            epoch,
+            61406,
+            37 * ECT_PS_PER_SECOND + 21 * ECT_PS_PER_HOUR - ECT_PS_PER_SECOND);
+
+    ASSERT_EQ(ectEpochToGnssTime(&epoch, ECT_SCALE_GLOT, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 11324, 0);
+}
+
+TEST_F(GnssTest, GnssTimeFromEncodedWithRolloversOutOfRangePsOfEpoch)
+{
+    ect_gnss_time_t gnss;
+    ect_gnss_rollover_t rollovers;
+
+    rollovers.gpst = 0;
+    rollovers.gst  = 0;
+    rollovers.bdt  = 0;
+    rollovers.glot = 1;
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(
+                    ECT_SCALE_GPST,
+                    0,
+                    ECT_PS_PER_WEEK,
+                    &rollovers,
+                    &gnss),
+            ECT_STATUS_OUT_OF_RANGE);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(
+                    ECT_SCALE_GST,
+                    0,
+                    ECT_PS_PER_WEEK,
+                    &rollovers,
+                    &gnss),
+            ECT_STATUS_OUT_OF_RANGE);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(
+                    ECT_SCALE_BDT,
+                    0,
+                    ECT_PS_PER_WEEK,
+                    &rollovers,
+                    &gnss),
+            ECT_STATUS_OUT_OF_RANGE);
+
+    /* Day zero GLONASS has a positive leap second */
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(
+                    ECT_SCALE_GLOT,
+                    1,
+                    ECT_PS_PER_DAY,
+                    &rollovers,
+                    &gnss),
+            ECT_STATUS_OK);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(
+                    ECT_SCALE_GLOT,
+                    1,
+                    ECT_PS_PER_DAY + ECT_PS_PER_SECOND,
+                    &rollovers,
+                    &gnss),
+            ECT_STATUS_OUT_OF_RANGE);
+
+    /* Test case: Adding a negative leap second on 2027/01/01 00:00:00 UTC. */
+    ASSERT_EQ(ectLeapAdd(61406, 36), ECT_STATUS_OK);
+    rollovers.glot = 8;
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(
+                    ECT_SCALE_GLOT,
+                    1097,
+                    ECT_PS_PER_DAY - ECT_PS_PER_SECOND - 1,
+                    &rollovers,
+                    &gnss),
+            ECT_STATUS_OK);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(
+                    ECT_SCALE_GLOT,
+                    1097,
+                    ECT_PS_PER_DAY - ECT_PS_PER_SECOND,
+                    &rollovers,
+                    &gnss),
+            ECT_STATUS_OUT_OF_RANGE);
+}
+
+TEST_F(GnssTest, GnssTimeFromEncodedWithRolloversOutOfRangeEncodedEpochs)
+{
+    ect_gnss_time_t gnss;
+    ect_gnss_rollover_t rollovers;
+
+    rollovers.gpst = 2;
+    rollovers.gst  = 0;
+    rollovers.bdt  = 0;
+    rollovers.glot = 8;
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_GPST, 1024, 0, &rollovers, &gnss),
+            ECT_STATUS_OUT_OF_RANGE);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_GST, 4096, 0, &rollovers, &gnss),
+            ECT_STATUS_OUT_OF_RANGE);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_BDT, 8192, 0, &rollovers, &gnss),
+            ECT_STATUS_OUT_OF_RANGE);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_GLOT, 0, 0, &rollovers, &gnss),
+            ECT_STATUS_OUT_OF_RANGE);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_GLOT, 1462, 0, &rollovers, &gnss),
+            ECT_STATUS_OUT_OF_RANGE);
+}
+
+TEST_F(GnssTest, GnssTimeFromEncodedWithRolloversInvalidTimeScales)
+{
+    ect_gnss_time_t gnss;
+    ect_gnss_rollover_t rollovers;
+
+    rollovers.gpst = 2;
+    rollovers.gst  = 0;
+    rollovers.bdt  = 0;
+    rollovers.glot = 8;
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_TAI, 0, 0, &rollovers, &gnss),
+            ECT_STATUS_UNSUPPORTED_SCALE);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_TT, 4096, 0, &rollovers, &gnss),
+            ECT_STATUS_UNSUPPORTED_SCALE);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_UTC, 8192, 0, &rollovers, &gnss),
+            ECT_STATUS_UNSUPPORTED_SCALE);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_UT1, 0, 0, &rollovers, &gnss),
+            ECT_STATUS_UNSUPPORTED_SCALE);
+}
+
 TEST_F(GnssTest, GnssRolloversFromReferenceCurrent)
 {
     ect_epoch_t reference;
