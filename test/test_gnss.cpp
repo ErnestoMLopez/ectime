@@ -1412,6 +1412,8 @@ TEST_P(ParameterizedByGnssTimeScale, GnssTimeFromEncodedBounded)
         break;
     }
 
+    const uint64_t ps_of_epochs[] = { 0, 1, ps_at_end_of_epoch };
+
     /* Define the encoded epochs, which for GLONASS must start at 1, at different times of the era
      * to be used as inputs. */
     const uint32_t encoded_epoch_at_start_of_era   = epoch_base;
@@ -1433,296 +1435,174 @@ TEST_P(ParameterizedByGnssTimeScale, GnssTimeFromEncodedBounded)
 
     /* Reference: Starting epoch */
     reference.epoch = epoch_at_start_of_1st_era;
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(&reference, encoded_epoch_at_start_of_era, 0, &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_at_start_of_1st_era, 0);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(&reference, encoded_epoch_at_start_of_era, 1, &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_at_start_of_1st_era, 1);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(
-                    &reference,
-                    encoded_epoch_at_start_of_era,
-                    ps_at_end_of_epoch,
-                    &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_at_start_of_1st_era, ps_at_end_of_epoch);
+    for (uint64_t ps_of_epoch : ps_of_epochs) {
+        ASSERT_EQ(
+                ectGnssTimeFromEncodedBounded(
+                        &reference,
+                        encoded_epoch_at_start_of_era,
+                        ps_of_epoch,
+                        &gnss),
+                ECT_STATUS_OK);
+        EXPECT_GNSS_EQ(gnss, epoch_at_start_of_1st_era, ps_of_epoch);
+    }
 
     /* Reference near start of era */
     reference.epoch = epoch_near_start_of_1st_era;
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(&reference, encoded_epoch_near_start_of_era, 0, &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_near_start_of_1st_era, 0);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(&reference, encoded_epoch_near_start_of_era, 1, &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_near_start_of_1st_era, 1);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(
-                    &reference,
-                    encoded_epoch_near_start_of_era,
-                    ps_at_end_of_epoch,
-                    &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_near_start_of_1st_era, ps_at_end_of_epoch);
+    for (uint64_t ps_of_epoch : ps_of_epochs) {
+        ASSERT_EQ(
+                ectGnssTimeFromEncodedBounded(
+                        &reference,
+                        encoded_epoch_near_start_of_era,
+                        ps_of_epoch,
+                        &gnss),
+                ECT_STATUS_OK);
+        EXPECT_GNSS_EQ(gnss, epoch_near_start_of_1st_era, ps_of_epoch);
+    }
 
     /* Reference near end of era */
     reference.epoch = epoch_near_end_of_1st_era;
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(&reference, encoded_epoch_near_start_of_era, 0, &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_near_start_of_2nd_era, 0);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(&reference, encoded_epoch_at_start_of_era, 0, &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_at_start_of_2nd_era, 0);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(&reference, encoded_epoch_near_end_of_era, 0, &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_near_end_of_1st_era, 0);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(&reference, encoded_epoch_near_start_of_era, 1, &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_near_start_of_2nd_era, 1);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(&reference, encoded_epoch_at_start_of_era, 1, &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_at_start_of_2nd_era, 1);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(&reference, encoded_epoch_near_end_of_era, 1, &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_near_end_of_1st_era, 1);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(
-                    &reference,
-                    encoded_epoch_near_start_of_era,
-                    ps_at_end_of_epoch,
-                    &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_near_start_of_2nd_era, ps_at_end_of_epoch);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(
-                    &reference,
-                    encoded_epoch_at_start_of_era,
-                    ps_at_end_of_epoch,
-                    &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_at_start_of_2nd_era, ps_at_end_of_epoch);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(
-                    &reference,
-                    encoded_epoch_near_end_of_era,
-                    ps_at_end_of_epoch,
-                    &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_near_end_of_1st_era, ps_at_end_of_epoch);
+    for (uint64_t ps_of_epoch : ps_of_epochs) {
+        ASSERT_EQ(
+                ectGnssTimeFromEncodedBounded(
+                        &reference,
+                        encoded_epoch_near_start_of_era,
+                        ps_of_epoch,
+                        &gnss),
+                ECT_STATUS_OK);
+        EXPECT_GNSS_EQ(gnss, epoch_near_start_of_2nd_era, ps_of_epoch);
+        ASSERT_EQ(
+                ectGnssTimeFromEncodedBounded(
+                        &reference,
+                        encoded_epoch_at_start_of_era,
+                        ps_of_epoch,
+                        &gnss),
+                ECT_STATUS_OK);
+        EXPECT_GNSS_EQ(gnss, epoch_at_start_of_2nd_era, ps_of_epoch);
+        ASSERT_EQ(
+                ectGnssTimeFromEncodedBounded(
+                        &reference,
+                        encoded_epoch_near_end_of_era,
+                        ps_of_epoch,
+                        &gnss),
+                ECT_STATUS_OK);
+        EXPECT_GNSS_EQ(gnss, epoch_near_end_of_1st_era, ps_of_epoch);
+    }
 
     /* Reference at start of era */
     reference.epoch = epoch_at_start_of_2nd_era;
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(&reference, encoded_epoch_near_start_of_era, 0, &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_near_start_of_2nd_era, 0);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(&reference, encoded_epoch_at_start_of_era, 0, &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_at_start_of_2nd_era, 0);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(&reference, encoded_epoch_near_end_of_era, 0, &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_near_end_of_1st_era, 0);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(&reference, encoded_epoch_near_start_of_era, 1, &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_near_start_of_2nd_era, 1);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(&reference, encoded_epoch_at_start_of_era, 1, &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_at_start_of_2nd_era, 1);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(&reference, encoded_epoch_near_end_of_era, 1, &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_near_end_of_1st_era, 1);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(
-                    &reference,
-                    encoded_epoch_near_start_of_era,
-                    ps_at_end_of_epoch,
-                    &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_near_start_of_2nd_era, ps_at_end_of_epoch);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(
-                    &reference,
-                    encoded_epoch_at_start_of_era,
-                    ps_at_end_of_epoch,
-                    &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_at_start_of_2nd_era, ps_at_end_of_epoch);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(
-                    &reference,
-                    encoded_epoch_near_end_of_era,
-                    ps_at_end_of_epoch,
-                    &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_near_end_of_1st_era, ps_at_end_of_epoch);
+    for (uint64_t ps_of_epoch : ps_of_epochs) {
+        ASSERT_EQ(
+                ectGnssTimeFromEncodedBounded(
+                        &reference,
+                        encoded_epoch_near_start_of_era,
+                        ps_of_epoch,
+                        &gnss),
+                ECT_STATUS_OK);
+        EXPECT_GNSS_EQ(gnss, epoch_near_start_of_2nd_era, ps_of_epoch);
+        ASSERT_EQ(
+                ectGnssTimeFromEncodedBounded(
+                        &reference,
+                        encoded_epoch_at_start_of_era,
+                        ps_of_epoch,
+                        &gnss),
+                ECT_STATUS_OK);
+        EXPECT_GNSS_EQ(gnss, epoch_at_start_of_2nd_era, ps_of_epoch);
+        ASSERT_EQ(
+                ectGnssTimeFromEncodedBounded(
+                        &reference,
+                        encoded_epoch_near_end_of_era,
+                        ps_of_epoch,
+                        &gnss),
+                ECT_STATUS_OK);
+        EXPECT_GNSS_EQ(gnss, epoch_near_end_of_1st_era, ps_of_epoch);
+    }
 
     /* Reference near start of era */
     reference.epoch = epoch_near_start_of_2nd_era;
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(&reference, encoded_epoch_near_start_of_era, 0, &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_near_start_of_2nd_era, 0);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(&reference, encoded_epoch_at_start_of_era, 0, &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_at_start_of_2nd_era, 0);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(&reference, encoded_epoch_near_end_of_era, 0, &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_near_end_of_1st_era, 0);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(&reference, encoded_epoch_near_start_of_era, 1, &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_near_start_of_2nd_era, 1);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(&reference, encoded_epoch_at_start_of_era, 1, &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_at_start_of_2nd_era, 1);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(&reference, encoded_epoch_near_end_of_era, 1, &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_near_end_of_1st_era, 1);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(
-                    &reference,
-                    encoded_epoch_near_start_of_era,
-                    ps_at_end_of_epoch,
-                    &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_near_start_of_2nd_era, ps_at_end_of_epoch);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(
-                    &reference,
-                    encoded_epoch_at_start_of_era,
-                    ps_at_end_of_epoch,
-                    &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_at_start_of_2nd_era, ps_at_end_of_epoch);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(
-                    &reference,
-                    encoded_epoch_near_end_of_era,
-                    ps_at_end_of_epoch,
-                    &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_near_end_of_1st_era, ps_at_end_of_epoch);
+    for (uint64_t ps_of_epoch : ps_of_epochs) {
+        ASSERT_EQ(
+                ectGnssTimeFromEncodedBounded(
+                        &reference,
+                        encoded_epoch_near_start_of_era,
+                        ps_of_epoch,
+                        &gnss),
+                ECT_STATUS_OK);
+        EXPECT_GNSS_EQ(gnss, epoch_near_start_of_2nd_era, ps_of_epoch);
+        ASSERT_EQ(
+                ectGnssTimeFromEncodedBounded(
+                        &reference,
+                        encoded_epoch_at_start_of_era,
+                        ps_of_epoch,
+                        &gnss),
+                ECT_STATUS_OK);
+        EXPECT_GNSS_EQ(gnss, epoch_at_start_of_2nd_era, ps_of_epoch);
+        ASSERT_EQ(
+                ectGnssTimeFromEncodedBounded(
+                        &reference,
+                        encoded_epoch_near_end_of_era,
+                        ps_of_epoch,
+                        &gnss),
+                ECT_STATUS_OK);
+        EXPECT_GNSS_EQ(gnss, epoch_near_end_of_1st_era, ps_of_epoch);
+    }
 
     /* Reference near end of era */
     reference.epoch = epoch_near_end_of_2nd_era;
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(&reference, encoded_epoch_near_start_of_era, 0, &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_near_start_of_3rd_era, 0);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(&reference, encoded_epoch_at_start_of_era, 0, &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_at_start_of_3rd_era, 0);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(&reference, encoded_epoch_near_end_of_era, 0, &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_near_end_of_2nd_era, 0);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(&reference, encoded_epoch_near_start_of_era, 1, &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_near_start_of_3rd_era, 1);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(&reference, encoded_epoch_at_start_of_era, 1, &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_at_start_of_3rd_era, 1);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(&reference, encoded_epoch_near_end_of_era, 1, &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_near_end_of_2nd_era, 1);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(
-                    &reference,
-                    encoded_epoch_near_start_of_era,
-                    ps_at_end_of_epoch,
-                    &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_near_start_of_3rd_era, ps_at_end_of_epoch);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(
-                    &reference,
-                    encoded_epoch_at_start_of_era,
-                    ps_at_end_of_epoch,
-                    &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_at_start_of_3rd_era, ps_at_end_of_epoch);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(
-                    &reference,
-                    encoded_epoch_near_end_of_era,
-                    ps_at_end_of_epoch,
-                    &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_near_end_of_2nd_era, ps_at_end_of_epoch);
+    for (uint64_t ps_of_epoch : ps_of_epochs) {
+        ASSERT_EQ(
+                ectGnssTimeFromEncodedBounded(
+                        &reference,
+                        encoded_epoch_near_start_of_era,
+                        ps_of_epoch,
+                        &gnss),
+                ECT_STATUS_OK);
+        EXPECT_GNSS_EQ(gnss, epoch_near_start_of_3rd_era, ps_of_epoch);
+        ASSERT_EQ(
+                ectGnssTimeFromEncodedBounded(
+                        &reference,
+                        encoded_epoch_at_start_of_era,
+                        ps_of_epoch,
+                        &gnss),
+                ECT_STATUS_OK);
+        EXPECT_GNSS_EQ(gnss, epoch_at_start_of_3rd_era, ps_of_epoch);
+        ASSERT_EQ(
+                ectGnssTimeFromEncodedBounded(
+                        &reference,
+                        encoded_epoch_near_end_of_era,
+                        ps_of_epoch,
+                        &gnss),
+                ECT_STATUS_OK);
+        EXPECT_GNSS_EQ(gnss, epoch_near_end_of_2nd_era, ps_of_epoch);
+    }
 
     /* Reference at start of era */
     reference.epoch = epoch_at_start_of_3rd_era;
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(&reference, encoded_epoch_near_start_of_era, 0, &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_near_start_of_3rd_era, 0);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(&reference, encoded_epoch_at_start_of_era, 0, &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_at_start_of_3rd_era, 0);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(&reference, encoded_epoch_near_end_of_era, 0, &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_near_end_of_2nd_era, 0);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(&reference, encoded_epoch_near_start_of_era, 1, &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_near_start_of_3rd_era, 1);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(&reference, encoded_epoch_at_start_of_era, 1, &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_at_start_of_3rd_era, 1);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(&reference, encoded_epoch_near_end_of_era, 1, &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_near_end_of_2nd_era, 1);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(
-                    &reference,
-                    encoded_epoch_near_start_of_era,
-                    ps_at_end_of_epoch,
-                    &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_near_start_of_3rd_era, ps_at_end_of_epoch);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(
-                    &reference,
-                    encoded_epoch_at_start_of_era,
-                    ps_at_end_of_epoch,
-                    &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_at_start_of_3rd_era, ps_at_end_of_epoch);
-    ASSERT_EQ(
-            ectGnssTimeFromEncodedBounded(
-                    &reference,
-                    encoded_epoch_near_end_of_era,
-                    ps_at_end_of_epoch,
-                    &gnss),
-            ECT_STATUS_OK);
-    EXPECT_GNSS_EQ(gnss, epoch_near_end_of_2nd_era, ps_at_end_of_epoch);
+    for (uint64_t ps_of_epoch : ps_of_epochs) {
+        ASSERT_EQ(
+                ectGnssTimeFromEncodedBounded(
+                        &reference,
+                        encoded_epoch_near_start_of_era,
+                        ps_of_epoch,
+                        &gnss),
+                ECT_STATUS_OK);
+        EXPECT_GNSS_EQ(gnss, epoch_near_start_of_3rd_era, ps_of_epoch);
+        ASSERT_EQ(
+                ectGnssTimeFromEncodedBounded(
+                        &reference,
+                        encoded_epoch_at_start_of_era,
+                        ps_of_epoch,
+                        &gnss),
+                ECT_STATUS_OK);
+        EXPECT_GNSS_EQ(gnss, epoch_at_start_of_3rd_era, ps_of_epoch);
+        ASSERT_EQ(
+                ectGnssTimeFromEncodedBounded(
+                        &reference,
+                        encoded_epoch_near_end_of_era,
+                        ps_of_epoch,
+                        &gnss),
+                ECT_STATUS_OK);
+        EXPECT_GNSS_EQ(gnss, epoch_near_end_of_2nd_era, ps_of_epoch);
+    }
 }
 
 TEST_F(GnssTest, GnssTimeFromEncodedBoundedGlonassAtPositiveLeapSecond)
