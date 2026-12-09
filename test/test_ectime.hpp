@@ -15,3 +15,6 @@
 class EctimeTest {
 public:
 };
+
+template <typename T>
+class EctimeParameterizedTest : public EctimeTest, public ::testing::TestWithParam<T> { };
