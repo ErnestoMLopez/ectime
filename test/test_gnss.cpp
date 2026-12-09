@@ -1373,7 +1373,7 @@ TEST_F(GnssTest, GnssTimeFromEncodedWithRolloversInvalidTimeScales)
             ECT_STATUS_UNSUPPORTED_SCALE);
 }
 
-TEST_P(ParameterizedByGnssTimeScale, FromEncodedBounded)
+TEST_P(ParameterizedByGnssTimeScale, GnssTimeFromEncodedBounded)
 {
     ect_time_scale_t scale = GetParam();
     ect_gnss_time_t reference;
@@ -1725,16 +1725,192 @@ TEST_P(ParameterizedByGnssTimeScale, FromEncodedBounded)
     EXPECT_GNSS_EQ(gnss, epoch_near_end_of_2nd_era, ps_at_end_of_epoch);
 }
 
-INSTANTIATE_TEST_SUITE_P(
-        GnssTest,
-        ParameterizedByGnssTimeScale,
-        ::testing::ValuesIn(
-                std::vector<ect_time_scale_t> {
-                        ECT_SCALE_GPST,
-                        ECT_SCALE_GST,
-                        ECT_SCALE_BDT,
-                        ECT_SCALE_GLOT,
-                }));
+TEST_F(GnssTest, GnssTimeFromEncodedBoundedGlonassAtPositiveLeapSecond)
+{
+    /* GLONASS first day contains a positive leap second at 03:00 GLOT */
+    const ect_gnss_time_t reference = { ECT_SCALE_GLOT, 1, 0 };
+    ect_gnss_time_t gnss;
+
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 1, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 0, 0);
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 1, ECT_GLOT_POSITIVE_LEAP_PS, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 0, ECT_GLOT_POSITIVE_LEAP_PS);
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(
+                    &reference,
+                    1,
+                    ECT_PS_PER_DAY + ECT_PS_PER_SECOND - 1,
+                    &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 0, ECT_PS_PER_DAY + ECT_PS_PER_SECOND - 1);
+}
+
+TEST_F(GnssTest, GnssTimeFromEncodedBoundedGlonassAtNegativeLeapSecond)
+{
+    /* Test case: Adding a negative leap second on 2027/01/01 00:00:00 UTC. */
+    ASSERT_EQ(ectLeapAdd(61406, 36), ECT_STATUS_OK);
+
+    const ect_gnss_time_t reference = { ECT_SCALE_GLOT, 11323, 0 };
+    ect_gnss_time_t gnss;
+
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 1097, 0, &gnss), ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 11323, 0);
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 1097, ECT_GLOT_NEGATIVE_LEAP_PS, &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 11323, ECT_GLOT_NEGATIVE_LEAP_PS);
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(
+                    &reference,
+                    1097,
+                    ECT_PS_PER_DAY - ECT_PS_PER_SECOND - 1,
+                    &gnss),
+            ECT_STATUS_OK);
+    EXPECT_GNSS_EQ(gnss, 11323, ECT_PS_PER_DAY - ECT_PS_PER_SECOND - 1);
+}
+
+TEST_P(ParameterizedByGnssTimeScale, GnssTimeFromEncodedBoundedOutOfRangePsOfEpoch)
+{
+    ect_time_scale_t scale = GetParam();
+    ect_gnss_time_t reference;
+    ect_gnss_time_t gnss;
+    uint64_t ps_at_end_of_epoch;
+
+    switch (scale) {
+    case ECT_SCALE_GPST:
+        reference.scale     = ECT_SCALE_GPST;
+        reference.epoch     = 0;
+        reference.psOfEpoch = 0;
+        ps_at_end_of_epoch  = ECT_PS_PER_WEEK - 1;
+        break;
+    case ECT_SCALE_GST:
+        reference.scale     = ECT_SCALE_GST;
+        reference.epoch     = 0;
+        reference.psOfEpoch = 0;
+        ps_at_end_of_epoch  = ECT_PS_PER_WEEK - 1;
+        break;
+    case ECT_SCALE_BDT:
+        reference.scale     = ECT_SCALE_BDT;
+        reference.epoch     = 0;
+        reference.psOfEpoch = 0;
+        ps_at_end_of_epoch  = ECT_PS_PER_WEEK - 1;
+        break;
+    case ECT_SCALE_GLOT:
+        /* For GLONASS we test out of range on positive, negative and non leap second days */
+        reference.scale     = ECT_SCALE_GLOT;
+        reference.psOfEpoch = 0;
+
+        /* Test case: positive leap second (on first day) */
+        reference.epoch    = 1;
+        ps_at_end_of_epoch = ECT_PS_PER_DAY + ECT_PS_PER_SECOND - 1;
+        ASSERT_EQ(
+                ectGnssTimeFromEncodedBounded(&reference, 1, ps_at_end_of_epoch, &gnss),
+                ECT_STATUS_OK);
+        ASSERT_EQ(
+                ectGnssTimeFromEncodedBounded(&reference, 1, ps_at_end_of_epoch + 1, &gnss),
+                ECT_STATUS_OUT_OF_RANGE);
+
+        /* Test case: non leap second (on second day) */
+        reference.epoch    = 2;
+        ps_at_end_of_epoch = ECT_PS_PER_DAY - 1;
+        ASSERT_EQ(
+                ectGnssTimeFromEncodedBounded(&reference, 2, ps_at_end_of_epoch, &gnss),
+                ECT_STATUS_OK);
+        ASSERT_EQ(
+                ectGnssTimeFromEncodedBounded(&reference, 2, ps_at_end_of_epoch + 1, &gnss),
+                ECT_STATUS_OUT_OF_RANGE);
+
+        /* Test case: Adding a negative leap second on 2027/01/01 00:00:00 UTC. */
+        ASSERT_EQ(ectLeapAdd(61406, 36), ECT_STATUS_OK);
+        reference.epoch    = 11323;
+        ps_at_end_of_epoch = ECT_PS_PER_DAY - ECT_PS_PER_SECOND - 1;
+        ASSERT_EQ(
+                ectGnssTimeFromEncodedBounded(&reference, 1097, ps_at_end_of_epoch, &gnss),
+                ECT_STATUS_OK);
+        ASSERT_EQ(
+                ectGnssTimeFromEncodedBounded(&reference, 1097, ps_at_end_of_epoch + 1, &gnss),
+                ECT_STATUS_OUT_OF_RANGE);
+        return;
+    default:
+        GTEST_FAIL();
+        break;
+    }
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 0, ps_at_end_of_epoch, &gnss),
+            ECT_STATUS_OK);
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, 0, ps_at_end_of_epoch + 1, &gnss),
+            ECT_STATUS_OUT_OF_RANGE);
+}
+
+TEST_P(ParameterizedByGnssTimeScale, GnssTimeFromEncodedBoundedOutOfRangeEncodedEpochs)
+{
+    ect_time_scale_t scale = GetParam();
+    ect_gnss_time_t reference;
+    ect_gnss_time_t gnss;
+    uint32_t encoded_epoch;
+
+    reference.scale     = scale;
+    reference.epoch     = 0;
+    reference.psOfEpoch = 0;
+
+    switch (scale) {
+    case ECT_SCALE_GPST:
+        encoded_epoch = 1024;
+        break;
+    case ECT_SCALE_GST:
+        encoded_epoch = 4096;
+        break;
+    case ECT_SCALE_BDT:
+        encoded_epoch = 8192;
+        break;
+    case ECT_SCALE_GLOT:
+        encoded_epoch = 0;
+        ASSERT_EQ(
+                ectGnssTimeFromEncodedBounded(&reference, encoded_epoch, 0, &gnss),
+                ECT_STATUS_OUT_OF_RANGE);
+        encoded_epoch = 1462;
+        ASSERT_EQ(
+                ectGnssTimeFromEncodedBounded(&reference, encoded_epoch, 0, &gnss),
+                ECT_STATUS_OUT_OF_RANGE);
+        return;
+    default:
+        GTEST_FAIL();
+        break;
+    }
+
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedBounded(&reference, encoded_epoch, 0, &gnss),
+            ECT_STATUS_OUT_OF_RANGE);
+}
+
+TEST_F(GnssTest, GnssTimeFromEncodedBoundedInvalidTimeScales)
+{
+    ect_gnss_time_t reference;
+    ect_gnss_time_t gnss;
+
+    reference.epoch     = 1;
+    reference.psOfEpoch = 0;
+
+    reference.scale = ECT_SCALE_UTC;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 1, 0, &gnss), ECT_STATUS_UNSUPPORTED_SCALE);
+
+    reference.scale = ECT_SCALE_TAI;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 1, 0, &gnss), ECT_STATUS_UNSUPPORTED_SCALE);
+
+    reference.scale = ECT_SCALE_TT;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 1, 0, &gnss), ECT_STATUS_UNSUPPORTED_SCALE);
+
+    reference.scale = ECT_SCALE_UT1;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 1, 0, &gnss), ECT_STATUS_UNSUPPORTED_SCALE);
+}
 
 TEST_F(GnssTest, GnssRolloversFromReferenceCurrent)
 {
@@ -1794,3 +1970,14 @@ TEST_F(GnssTest, GnssRolloversFromReferenceTooOldClampsRollovers)
     EXPECT_EQ(rollovers.bdt, 0);
     EXPECT_EQ(rollovers.glot, 1);
 }
+
+INSTANTIATE_TEST_SUITE_P(
+        GnssTest,
+        ParameterizedByGnssTimeScale,
+        ::testing::ValuesIn(
+                std::vector<ect_time_scale_t> {
+                        ECT_SCALE_GPST,
+                        ECT_SCALE_GST,
+                        ECT_SCALE_BDT,
+                        ECT_SCALE_GLOT,
+                }));

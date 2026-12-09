@@ -56,6 +56,12 @@ extern "C" {
 /** TAI time of day at GLOT day zero, 21:00:29 TAI. */
 #define ECT_GLOT_ORIGIN_PS (75629ULL * ECT_PS_PER_SECOND)
 
+/** Picoseconds from GLOT midnight to 02:59:60 GLOT. */
+#define ECT_GLOT_POSITIVE_LEAP_PS (10800ULL * ECT_PS_PER_SECOND)
+
+/** Picoseconds from GLOT midnight to 02:59:59 GLOT, skipped on a negative leap. */
+#define ECT_GLOT_NEGATIVE_LEAP_PS (ECT_GLOT_POSITIVE_LEAP_PS - ECT_PS_PER_SECOND)
+
 
 /* =======================================================================
  * [TYPEDEF]
