@@ -344,7 +344,7 @@ ectEpochToMjd(const ect_epoch_t* epoch, ect_time_scale_t scale, int32_t* mjd, ui
     case ECT_SCALE_BDT:
         return ectTaiToGnss(epoch, scale, mjd, psOfDay);
     case ECT_SCALE_GLOT:
-        return ectTaiToGlot(epoch, mjd, psOfDay, 0, 0);
+        return ectTaiToGlot(epoch, mjd, psOfDay, NULL, NULL);
     default:
         return ECT_STATUS_UNSUPPORTED_SCALE;
     }
