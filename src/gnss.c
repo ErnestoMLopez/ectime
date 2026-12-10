@@ -114,19 +114,6 @@ static ect_status_t ectGlotDayToMjd(const uint32_t glotDay, int32_t* glotMjd)
 }
 
 /**
- * @brief Convert GLOT MJD to a full GLONASS day since 1996-01-01.
- */
-static ect_status_t ectGlotMjdToDay(const int32_t glotMjd, uint32_t* glotDay)
-{
-    if (glotMjd < ECT_GLOT_MJD0) {
-        return ECT_STATUS_OUT_OF_RANGE;
-    }
-
-    *glotDay = (uint32_t)(glotMjd - ECT_GLOT_MJD0);
-    return ECT_STATUS_OK;
-}
-
-/**
  * @brief Resolve a modulo week number to a full week.
  */
 static ect_status_t ectGnssResolveWeek(
@@ -456,15 +443,13 @@ ectEpochToGnssTime(const ect_epoch_t* epoch, ect_time_scale_t scale, ect_gnss_ti
         int32_t glotMjd;
         uint64_t glotPsOfDay;
 
+        /* The conversion function performs the GLOT input validation */
         status = ectTaiToGlot(epoch, &glotMjd, &glotPsOfDay, NULL, NULL);
         if (status != ECT_STATUS_OK) {
             return status;
         }
 
-        status = ectGlotMjdToDay(glotMjd, &glotDay);
-        if (status != ECT_STATUS_OK) {
-            return status;
-        }
+        glotDay = (uint32_t)(glotMjd - ECT_GLOT_MJD0);
 
         gnss->scale     = ECT_SCALE_GLOT;
         gnss->epoch     = glotDay;
