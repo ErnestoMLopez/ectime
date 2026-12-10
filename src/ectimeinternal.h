@@ -62,6 +62,18 @@ extern "C" {
 /** Picoseconds from GLOT midnight to 02:59:59 GLOT, skipped on a negative leap. */
 #define ECT_GLOT_NEGATIVE_LEAP_PS (ECT_GLOT_POSITIVE_LEAP_PS - ECT_PS_PER_SECOND)
 
+/** First year accepted by the civil-date conversion. */
+#define ECT_MIN_CALENDAR_YEAR 1
+
+/** Last year accepted by the civil-date conversion. */
+#define ECT_MAX_CALENDAR_YEAR 9999
+
+/** MJD of the first supported calendar day, 0001-01-01. */
+#define ECT_MIN_CALENDAR_MJD (-678575)
+
+/** MJD of the last supported calendar day, 9999-12-31. */
+#define ECT_MAX_CALENDAR_MJD 2973483
+
 
 /* =======================================================================
  * [TYPEDEF]
