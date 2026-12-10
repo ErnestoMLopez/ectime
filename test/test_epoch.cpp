@@ -554,6 +554,150 @@ TEST_F(EpochTest, EpochFromMjdUtcSuccessAddNegativeLeapSecond)
     EXPECT_EPOCH_EQ(epoch, 63000, 36ULL * ECT_PS_PER_SECOND);
 }
 
+TEST_F(EpochTest, EpochFromMjdGpstSuccess)
+{
+    ect_epoch_t epoch;
+
+    // Start of GPST day
+    ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_GPST, 44244, 0, &epoch), ECT_STATUS_OK);
+    EXPECT_EPOCH_EQ(epoch, 44244, 19 * ECT_PS_PER_SECOND);
+
+    ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_GPST, 61341, 0, &epoch), ECT_STATUS_OK);
+    EXPECT_EPOCH_EQ(epoch, 61341, 19 * ECT_PS_PER_SECOND);
+
+    // Middle of day
+    ASSERT_EQ(
+            ectEpochFromMjd(ECT_SCALE_GPST, 61341, 45365 * ECT_PS_PER_SECOND, &epoch),
+            ECT_STATUS_OK);
+    EXPECT_EPOCH_EQ(epoch, 61341, (45365 + 19) * ECT_PS_PER_SECOND);
+
+    // End of GPST day
+    ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_GPST, 61341, ECT_PS_PER_DAY - 1, &epoch), ECT_STATUS_OK);
+    EXPECT_EPOCH_EQ(epoch, 61342, 19 * ECT_PS_PER_SECOND - 1);
+}
+
+TEST_F(EpochTest, EpochFromMjdGstSuccess)
+{
+    ect_epoch_t epoch;
+
+    // Start of GST day
+    ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_GST, 51412, 0, &epoch), ECT_STATUS_OK);
+    EXPECT_EPOCH_EQ(epoch, 51412, 19 * ECT_PS_PER_SECOND);
+
+    ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_GST, 61341, 0, &epoch), ECT_STATUS_OK);
+    EXPECT_EPOCH_EQ(epoch, 61341, 19 * ECT_PS_PER_SECOND);
+
+    // Middle of day
+    ASSERT_EQ(
+            ectEpochFromMjd(ECT_SCALE_GST, 61341, 45365 * ECT_PS_PER_SECOND, &epoch),
+            ECT_STATUS_OK);
+    EXPECT_EPOCH_EQ(epoch, 61341, (45365 + 19) * ECT_PS_PER_SECOND);
+
+    // End of GST day
+    ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_GST, 61341, ECT_PS_PER_DAY - 1, &epoch), ECT_STATUS_OK);
+    EXPECT_EPOCH_EQ(epoch, 61342, 19 * ECT_PS_PER_SECOND - 1);
+}
+
+TEST_F(EpochTest, EpochFromMjdBdtSuccess)
+{
+    ect_epoch_t epoch;
+
+    // Start of BDT day
+    ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_BDT, 53736, 0, &epoch), ECT_STATUS_OK);
+    EXPECT_EPOCH_EQ(epoch, 53736, 33 * ECT_PS_PER_SECOND);
+
+    ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_BDT, 61341, 0, &epoch), ECT_STATUS_OK);
+    EXPECT_EPOCH_EQ(epoch, 61341, 33 * ECT_PS_PER_SECOND);
+
+    // Middle of day
+    ASSERT_EQ(
+            ectEpochFromMjd(ECT_SCALE_BDT, 61341, 45365 * ECT_PS_PER_SECOND, &epoch),
+            ECT_STATUS_OK);
+    EXPECT_EPOCH_EQ(epoch, 61341, (45365 + 33) * ECT_PS_PER_SECOND);
+
+    // End of BDT day
+    ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_BDT, 61341, ECT_PS_PER_DAY - 1, &epoch), ECT_STATUS_OK);
+    EXPECT_EPOCH_EQ(epoch, 61342, 33 * ECT_PS_PER_SECOND - 1);
+}
+
+TEST_F(EpochTest, EpochFromMjdGlotSuccess)
+{
+    ect_epoch_t epoch;
+
+    // Start of GLOT origin day
+    ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_GLOT, 50083, 0, &epoch), ECT_STATUS_OK);
+    EXPECT_EPOCH_EQ(epoch, 50082, 21 * ECT_PS_PER_HOUR + 29 * ECT_PS_PER_SECOND);
+
+    // Start of UTC day in GLOT origin
+    ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_GLOT, 50083, 3 * ECT_PS_PER_HOUR, &epoch), ECT_STATUS_OK);
+    EXPECT_EPOCH_EQ(epoch, 50083, 29 * ECT_PS_PER_SECOND);
+
+    // End of GLOT origin day (with positive leap second)
+    ASSERT_EQ(
+            ectEpochFromMjd(ECT_SCALE_GLOT, 50083, ECT_PS_PER_DAY + ECT_PS_PER_SECOND - 1, &epoch),
+            ECT_STATUS_OK);
+    EXPECT_EPOCH_EQ(
+            epoch,
+            50083,
+            21 * ECT_PS_PER_HOUR + 29 * ECT_PS_PER_SECOND + ECT_PS_PER_SECOND - 1);
+
+
+    // End of GLOT day (second GLOT day = non leap second day)
+    ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_GLOT, 50084, ECT_PS_PER_DAY - 1, &epoch), ECT_STATUS_OK);
+    EXPECT_EPOCH_EQ(epoch, 50084, 21 * ECT_PS_PER_HOUR + 30 * ECT_PS_PER_SECOND - 1);
+
+    ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_GLOT, 61341, 0, &epoch), ECT_STATUS_OK);
+    EXPECT_EPOCH_EQ(epoch, 61340, 21 * ECT_PS_PER_HOUR + 37 * ECT_PS_PER_SECOND);
+
+    // Middle of day
+    ASSERT_EQ(
+            ectEpochFromMjd(ECT_SCALE_GLOT, 50084, 45365 * ECT_PS_PER_SECOND, &epoch),
+            ECT_STATUS_OK);
+    EXPECT_EPOCH_EQ(epoch, 50084, (45365 + 30) * ECT_PS_PER_SECOND - 3 * ECT_PS_PER_HOUR);
+}
+
+TEST_F(EpochTest, EpochFromMjdGlotSuccessAddPositiveLeapSecond)
+{
+    ect_epoch_t epoch;
+
+    // We add a positive leap second entry and test the end of that GLOT day which is at 23:59:60
+    ASSERT_EQ(ectLeapAdd(62000, 38), ECT_STATUS_OK);
+
+    ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_GLOT, 62000, 3 * ECT_PS_PER_HOUR, &epoch), ECT_STATUS_OK);
+    EXPECT_EPOCH_EQ(epoch, 62000, 37 * ECT_PS_PER_SECOND);
+
+    ASSERT_EQ(
+            ectEpochFromMjd(ECT_SCALE_GLOT, 62000, 3 * ECT_PS_PER_HOUR + ECT_PS_PER_SECOND, &epoch),
+            ECT_STATUS_OK);
+    EXPECT_EPOCH_EQ(epoch, 62000, 38 * ECT_PS_PER_SECOND);
+
+    ASSERT_EQ(
+            ectEpochFromMjd(ECT_SCALE_GLOT, 62000, ECT_PS_PER_DAY + ECT_PS_PER_SECOND - 1, &epoch),
+            ECT_STATUS_OK);
+    EXPECT_EPOCH_EQ(epoch, 62000, 21 * ECT_PS_PER_HOUR + 38 * ECT_PS_PER_SECOND - 1);
+}
+
+TEST_F(EpochTest, EpochFromMjdGlotSuccessAddNegativeLeapSecond)
+{
+    ect_epoch_t epoch;
+
+    // We add a negative leap second entry and test the end of that GLOT day which is at 23:59:58
+    ASSERT_EQ(ectLeapAdd(62000, 36), ECT_STATUS_OK);
+
+    ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_GLOT, 62000, 3 * ECT_PS_PER_HOUR, &epoch), ECT_STATUS_OK);
+    EXPECT_EPOCH_EQ(epoch, 62000, 37 * ECT_PS_PER_SECOND);
+
+    ASSERT_EQ(
+            ectEpochFromMjd(ECT_SCALE_GLOT, 62000, 3 * ECT_PS_PER_HOUR - ECT_PS_PER_SECOND, &epoch),
+            ECT_STATUS_OK);
+    EXPECT_EPOCH_EQ(epoch, 62000, 36 * ECT_PS_PER_SECOND);
+
+    ASSERT_EQ(
+            ectEpochFromMjd(ECT_SCALE_GLOT, 62000, ECT_PS_PER_DAY - ECT_PS_PER_SECOND - 1, &epoch),
+            ECT_STATUS_OK);
+    EXPECT_EPOCH_EQ(epoch, 62000, 21 * ECT_PS_PER_HOUR + 36 * ECT_PS_PER_SECOND - 1);
+}
+
 TEST_F(EpochTest, EpochFromMjdTtOverflow)
 {
     ect_epoch_t epoch;
@@ -577,6 +721,45 @@ TEST_F(EpochTest, EpochFromMjdUtcOverflow)
                     ECT_SCALE_UTC,
                     INT32_MAX,
                     ECT_PS_PER_DAY - 37ULL * ECT_PS_PER_SECOND,
+                    &epoch),
+            ECT_STATUS_OVERFLOW);
+}
+
+TEST_F(EpochTest, EpochFromMjdGpstOverflow)
+{
+    ect_epoch_t epoch;
+
+    ASSERT_EQ(
+            ectEpochFromMjd(
+                    ECT_SCALE_GPST,
+                    INT32_MAX,
+                    ECT_PS_PER_DAY - 19 * ECT_PS_PER_SECOND,
+                    &epoch),
+            ECT_STATUS_OVERFLOW);
+}
+
+TEST_F(EpochTest, EpochFromMjdGstOverflow)
+{
+    ect_epoch_t epoch;
+
+    ASSERT_EQ(
+            ectEpochFromMjd(
+                    ECT_SCALE_GST,
+                    INT32_MAX,
+                    ECT_PS_PER_DAY - 19 * ECT_PS_PER_SECOND,
+                    &epoch),
+            ECT_STATUS_OVERFLOW);
+}
+
+TEST_F(EpochTest, EpochFromMjdBdtOverflow)
+{
+    ect_epoch_t epoch;
+
+    ASSERT_EQ(
+            ectEpochFromMjd(
+                    ECT_SCALE_BDT,
+                    INT32_MAX,
+                    ECT_PS_PER_DAY - 33 * ECT_PS_PER_SECOND,
                     &epoch),
             ECT_STATUS_OVERFLOW);
 }
@@ -618,6 +801,97 @@ TEST_F(EpochTest, EpochFromMjdUtcUnnormalized)
     ASSERT_EQ(
             ectEpochFromMjd(ECT_SCALE_UTC, 69999, ECT_PS_PER_DAY - ECT_PS_PER_SECOND, &epoch),
             ECT_STATUS_OUT_OF_RANGE);
+}
+
+TEST_F(EpochTest, EpochFromMjdGpstUnnormalized)
+{
+    ect_epoch_t epoch;
+
+    ASSERT_EQ(
+            ectEpochFromMjd(ECT_SCALE_GPST, 100, ECT_PS_PER_DAY, &epoch),
+            ECT_STATUS_OUT_OF_RANGE);
+    ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_GPST, 0, UINT64_MAX, &epoch), ECT_STATUS_OUT_OF_RANGE);
+}
+
+TEST_F(EpochTest, EpochFromMjdGstUnnormalized)
+{
+    ect_epoch_t epoch;
+
+    ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_GST, 100, ECT_PS_PER_DAY, &epoch), ECT_STATUS_OUT_OF_RANGE);
+    ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_GST, 0, UINT64_MAX, &epoch), ECT_STATUS_OUT_OF_RANGE);
+}
+
+TEST_F(EpochTest, EpochFromMjdBdtUnnormalized)
+{
+    ect_epoch_t epoch;
+
+    ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_BDT, 100, ECT_PS_PER_DAY, &epoch), ECT_STATUS_OUT_OF_RANGE);
+    ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_BDT, 0, UINT64_MAX, &epoch), ECT_STATUS_OUT_OF_RANGE);
+}
+
+TEST_F(EpochTest, EpochFromMjdGlotUnnormalized)
+{
+    ect_epoch_t epoch;
+
+    // Normal day
+    ASSERT_EQ(
+            ectEpochFromMjd(ECT_SCALE_GLOT, 57753, ECT_PS_PER_DAY, &epoch),
+            ECT_STATUS_OUT_OF_RANGE);
+
+    // Positive leap second day
+    ASSERT_EQ(
+            ectEpochFromMjd(ECT_SCALE_GLOT, 57754, ECT_PS_PER_DAY + ECT_PS_PER_SECOND, &epoch),
+            ECT_STATUS_OUT_OF_RANGE);
+
+    // Negative leap second day
+    ASSERT_EQ(ectLeapAdd(70000, 36), ECT_STATUS_OK);
+    ASSERT_EQ(
+            ectEpochFromMjd(ECT_SCALE_GLOT, 70000, ECT_PS_PER_DAY - ECT_PS_PER_SECOND, &epoch),
+            ECT_STATUS_OUT_OF_RANGE);
+}
+
+TEST_F(EpochTest, EpochFromMjdGpstBeforeOriginRejected)
+{
+    ect_epoch_t epoch;
+
+    ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_GPST, 44244 - 1, 0, &epoch), ECT_STATUS_OUT_OF_RANGE);
+    ASSERT_EQ(
+            ectEpochFromMjd(ECT_SCALE_GPST, 44244 - 1, ECT_PS_PER_DAY - 1, &epoch),
+            ECT_STATUS_OUT_OF_RANGE);
+    ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_GPST, 0, 0, &epoch), ECT_STATUS_OUT_OF_RANGE);
+}
+
+TEST_F(EpochTest, EpochFromMjdGstBeforeOriginRejected)
+{
+    ect_epoch_t epoch;
+
+    ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_GST, 51412 - 1, 0, &epoch), ECT_STATUS_OUT_OF_RANGE);
+    ASSERT_EQ(
+            ectEpochFromMjd(ECT_SCALE_GST, 51412 - 1, ECT_PS_PER_DAY - 1, &epoch),
+            ECT_STATUS_OUT_OF_RANGE);
+    ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_GST, 0, 0, &epoch), ECT_STATUS_OUT_OF_RANGE);
+}
+
+TEST_F(EpochTest, EpochFromMjdBdtBeforeOriginRejected)
+{
+    ect_epoch_t epoch;
+
+    ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_BDT, 53736 - 1, 0, &epoch), ECT_STATUS_OUT_OF_RANGE);
+    ASSERT_EQ(
+            ectEpochFromMjd(ECT_SCALE_BDT, 53736 - 1, ECT_PS_PER_DAY - 1, &epoch),
+            ECT_STATUS_OUT_OF_RANGE);
+    ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_BDT, 0, 0, &epoch), ECT_STATUS_OUT_OF_RANGE);
+}
+
+TEST_F(EpochTest, EpochFromMjdGlotBeforeOriginRejected)
+{
+    ect_epoch_t epoch;
+
+    ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_GLOT, 50083 - 1, 0, &epoch), ECT_STATUS_OUT_OF_RANGE);
+    ASSERT_EQ(
+            ectEpochFromMjd(ECT_SCALE_GLOT, 50083 - 1, ECT_PS_PER_DAY - 1, &epoch),
+            ECT_STATUS_OUT_OF_RANGE);
+    ASSERT_EQ(ectEpochFromMjd(ECT_SCALE_GLOT, 0, 0, &epoch), ECT_STATUS_OUT_OF_RANGE);
 }
 
 TEST_F(EpochTest, EpochFromMjdUtcBeforeFirstLeapSecondRejected)
@@ -805,6 +1079,7 @@ TEST_F(EpochTest, EpochToMjdUtcSuccessAddNegativeLeapSecond)
     ect_epoch_t epoch;
     int32_t mjd;
     uint64_t ps_of_day;
+
     // We add a negative leap second entry and test the end of the UTC day previous to that day,
     // which is at 23:59:58 (23:59:59 is omitted)
     ASSERT_EQ(ectLeapAdd(63000, 36), ECT_STATUS_OK);
@@ -825,6 +1100,270 @@ TEST_F(EpochTest, EpochToMjdUtcSuccessAddNegativeLeapSecond)
     epoch.psOfDay = 36ULL * ECT_PS_PER_SECOND;
     ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_UTC, &mjd, &ps_of_day), ECT_STATUS_OK);
     EXPECT_EQ(mjd, 63000);
+    EXPECT_EQ(ps_of_day, 0);
+}
+
+TEST_F(EpochTest, EpochToMjdGpstSuccess)
+{
+    ect_epoch_t epoch;
+    int32_t mjd;
+    uint64_t ps_of_day;
+
+    // Start of GPST day
+    epoch.mjd     = 61341;
+    epoch.psOfDay = 19 * ECT_PS_PER_SECOND;
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_GPST, &mjd, &ps_of_day), ECT_STATUS_OK);
+    EXPECT_EQ(mjd, 61341);
+    EXPECT_EQ(ps_of_day, 0);
+
+    /* End of GPST day */
+    epoch.mjd     = 61341;
+    epoch.psOfDay = 19 * ECT_PS_PER_SECOND - 1;
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_GPST, &mjd, &ps_of_day), ECT_STATUS_OK);
+    EXPECT_EQ(mjd, 61340);
+    EXPECT_EQ(ps_of_day, ECT_PS_PER_DAY - 1);
+
+    /* GPST origin */
+    epoch.mjd     = 44244;
+    epoch.psOfDay = 19 * ECT_PS_PER_SECOND;
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_GPST, &mjd, &ps_of_day), ECT_STATUS_OK);
+    EXPECT_EQ(mjd, 44244);
+    EXPECT_EQ(ps_of_day, 0);
+
+    // Middle of day
+    epoch.mjd     = 61341;
+    epoch.psOfDay = 45319 * ECT_PS_PER_SECOND;
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_GPST, &mjd, &ps_of_day), ECT_STATUS_OK);
+    EXPECT_EQ(mjd, 61341);
+    EXPECT_EQ(ps_of_day, 45300 * ECT_PS_PER_SECOND);
+
+    // End of TAI day
+    epoch.mjd     = 61341;
+    epoch.psOfDay = ECT_PS_PER_DAY - 1;
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_GPST, &mjd, &ps_of_day), ECT_STATUS_OK);
+    EXPECT_EQ(mjd, 61341);
+    EXPECT_EQ(ps_of_day, ECT_PS_PER_DAY - 1 - 19 * ECT_PS_PER_SECOND);
+}
+
+TEST_F(EpochTest, EpochToMjdGstSuccess)
+{
+    ect_epoch_t epoch;
+    int32_t mjd;
+    uint64_t ps_of_day;
+
+    // Start of GST day
+    epoch.mjd     = 61341;
+    epoch.psOfDay = 19 * ECT_PS_PER_SECOND;
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_GST, &mjd, &ps_of_day), ECT_STATUS_OK);
+    EXPECT_EQ(mjd, 61341);
+    EXPECT_EQ(ps_of_day, 0);
+
+    /* End of GST day */
+    epoch.mjd     = 61341;
+    epoch.psOfDay = 19 * ECT_PS_PER_SECOND - 1;
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_GST, &mjd, &ps_of_day), ECT_STATUS_OK);
+    EXPECT_EQ(mjd, 61340);
+    EXPECT_EQ(ps_of_day, ECT_PS_PER_DAY - 1);
+
+    /* GST origin */
+    epoch.mjd     = 51412;
+    epoch.psOfDay = 19 * ECT_PS_PER_SECOND;
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_GST, &mjd, &ps_of_day), ECT_STATUS_OK);
+    EXPECT_EQ(mjd, 51412);
+    EXPECT_EQ(ps_of_day, 0);
+
+    // Middle of day
+    epoch.mjd     = 61341;
+    epoch.psOfDay = 45319 * ECT_PS_PER_SECOND;
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_GST, &mjd, &ps_of_day), ECT_STATUS_OK);
+    EXPECT_EQ(mjd, 61341);
+    EXPECT_EQ(ps_of_day, 45300 * ECT_PS_PER_SECOND);
+
+    // End of TAI day
+    epoch.mjd     = 61341;
+    epoch.psOfDay = ECT_PS_PER_DAY - 1;
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_GST, &mjd, &ps_of_day), ECT_STATUS_OK);
+    EXPECT_EQ(mjd, 61341);
+    EXPECT_EQ(ps_of_day, ECT_PS_PER_DAY - 1 - 19 * ECT_PS_PER_SECOND);
+}
+
+TEST_F(EpochTest, EpochToMjdBdtSuccess)
+{
+    ect_epoch_t epoch;
+    int32_t mjd;
+    uint64_t ps_of_day;
+
+    // Start of BDT day
+    epoch.mjd     = 61341;
+    epoch.psOfDay = 33 * ECT_PS_PER_SECOND;
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_BDT, &mjd, &ps_of_day), ECT_STATUS_OK);
+    EXPECT_EQ(mjd, 61341);
+    EXPECT_EQ(ps_of_day, 0);
+
+    /* End of BDT day */
+    epoch.mjd     = 61341;
+    epoch.psOfDay = 33 * ECT_PS_PER_SECOND - 1;
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_BDT, &mjd, &ps_of_day), ECT_STATUS_OK);
+    EXPECT_EQ(mjd, 61340);
+    EXPECT_EQ(ps_of_day, ECT_PS_PER_DAY - 1);
+
+    /* BDT origin */
+    epoch.mjd     = 53736;
+    epoch.psOfDay = 33 * ECT_PS_PER_SECOND;
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_BDT, &mjd, &ps_of_day), ECT_STATUS_OK);
+    EXPECT_EQ(mjd, 53736);
+    EXPECT_EQ(ps_of_day, 0);
+
+    // Middle of day
+    epoch.mjd     = 61341;
+    epoch.psOfDay = 45333 * ECT_PS_PER_SECOND;
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_BDT, &mjd, &ps_of_day), ECT_STATUS_OK);
+    EXPECT_EQ(mjd, 61341);
+    EXPECT_EQ(ps_of_day, 45300 * ECT_PS_PER_SECOND);
+
+    // End of TAI day
+    epoch.mjd     = 61341;
+    epoch.psOfDay = ECT_PS_PER_DAY - 1;
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_BDT, &mjd, &ps_of_day), ECT_STATUS_OK);
+    EXPECT_EQ(mjd, 61341);
+    EXPECT_EQ(ps_of_day, ECT_PS_PER_DAY - 1 - 33 * ECT_PS_PER_SECOND);
+}
+
+TEST_F(EpochTest, EpochToMjdGlotSuccess)
+{
+    ect_epoch_t epoch;
+    int32_t mjd;
+    uint64_t ps_of_day;
+
+    // Start of first GLOT day with a leap second
+    epoch.mjd     = 50082;
+    epoch.psOfDay = 21 * ECT_PS_PER_HOUR + 29 * ECT_PS_PER_SECOND;
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_GLOT, &mjd, &ps_of_day), ECT_STATUS_OK);
+    EXPECT_EQ(mjd, 50083);
+    EXPECT_EQ(ps_of_day, 0);
+
+    // End of the first GLOT day with a leap second
+    epoch.mjd     = 50083;
+    epoch.psOfDay = 21 * ECT_PS_PER_HOUR + 29 * ECT_PS_PER_SECOND;
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_GLOT, &mjd, &ps_of_day), ECT_STATUS_OK);
+    EXPECT_EQ(mjd, 50083);
+    EXPECT_EQ(ps_of_day, ECT_PS_PER_DAY);
+
+    epoch.mjd     = 50083;
+    epoch.psOfDay = 21 * ECT_PS_PER_HOUR + 29 * ECT_PS_PER_SECOND + ECT_PS_PER_SECOND - 1;
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_GLOT, &mjd, &ps_of_day), ECT_STATUS_OK);
+    EXPECT_EQ(mjd, 50083);
+    EXPECT_EQ(ps_of_day, ECT_PS_PER_DAY + ECT_PS_PER_SECOND - 1);
+
+    // Start of the second GLOT day, next to the leap second day
+    epoch.mjd     = 50083;
+    epoch.psOfDay = 21 * ECT_PS_PER_HOUR + 29 * ECT_PS_PER_SECOND + ECT_PS_PER_SECOND;
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_GLOT, &mjd, &ps_of_day), ECT_STATUS_OK);
+    EXPECT_EQ(mjd, 50084);
+    EXPECT_EQ(ps_of_day, 0);
+
+    // Start of last GLOT day with a leap second
+    epoch.mjd     = 57753;
+    epoch.psOfDay = 21 * ECT_PS_PER_HOUR + 36 * ECT_PS_PER_SECOND;
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_GLOT, &mjd, &ps_of_day), ECT_STATUS_OK);
+    EXPECT_EQ(mjd, 57754);
+    EXPECT_EQ(ps_of_day, 0);
+
+    // End of the last GLOT day with a leap second
+    epoch.mjd     = 57754;
+    epoch.psOfDay = 21 * ECT_PS_PER_HOUR + 36 * ECT_PS_PER_SECOND;
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_GLOT, &mjd, &ps_of_day), ECT_STATUS_OK);
+    EXPECT_EQ(mjd, 57754);
+    EXPECT_EQ(ps_of_day, ECT_PS_PER_DAY);
+
+    epoch.mjd     = 57754;
+    epoch.psOfDay = 21 * ECT_PS_PER_HOUR + 36 * ECT_PS_PER_SECOND + ECT_PS_PER_SECOND - 1;
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_GLOT, &mjd, &ps_of_day), ECT_STATUS_OK);
+    EXPECT_EQ(mjd, 57754);
+    EXPECT_EQ(ps_of_day, ECT_PS_PER_DAY + ECT_PS_PER_SECOND - 1);
+
+    // Middle of day
+    epoch.mjd     = 61341;
+    epoch.psOfDay = 45333 * ECT_PS_PER_SECOND + 789012345678ULL;
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_GLOT, &mjd, &ps_of_day), ECT_STATUS_OK);
+    EXPECT_EQ(mjd, 61341);
+    EXPECT_EQ(ps_of_day, (45333 - 37) * ECT_PS_PER_SECOND + 789012345678ULL + 3 * ECT_PS_PER_HOUR);
+}
+
+TEST_F(EpochTest, EpochToMjdGlotSuccessAddPositiveLeapSecond)
+{
+    ect_epoch_t epoch;
+    int32_t mjd;
+    uint64_t ps_of_day;
+
+    // We add a positive leap second entry and test the end of the UTC day previous to that day,
+    // which is at 23:59:60
+
+    ASSERT_EQ(ectLeapAdd(62000, 38), ECT_STATUS_OK);
+
+    epoch.mjd     = 61999;
+    epoch.psOfDay = 21 * ECT_PS_PER_HOUR + 37 * ECT_PS_PER_SECOND;
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_GLOT, &mjd, &ps_of_day), ECT_STATUS_OK);
+    EXPECT_EQ(mjd, 62000);
+    EXPECT_EQ(ps_of_day, 0);
+
+    epoch.mjd     = 62000;
+    epoch.psOfDay = 37 * ECT_PS_PER_SECOND;
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_GLOT, &mjd, &ps_of_day), ECT_STATUS_OK);
+    EXPECT_EQ(mjd, 62000);
+    EXPECT_EQ(ps_of_day, 3 * ECT_PS_PER_HOUR);
+
+    epoch.mjd     = 62000;
+    epoch.psOfDay = 37 * ECT_PS_PER_SECOND + ECT_PS_PER_SECOND - 1;
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_GLOT, &mjd, &ps_of_day), ECT_STATUS_OK);
+    EXPECT_EQ(mjd, 62000);
+    EXPECT_EQ(ps_of_day, 3 * ECT_PS_PER_HOUR + ECT_PS_PER_SECOND - 1);
+
+    epoch.mjd     = 62000;
+    epoch.psOfDay = 21 * ECT_PS_PER_HOUR + 37 * ECT_PS_PER_SECOND + ECT_PS_PER_SECOND - 1;
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_GLOT, &mjd, &ps_of_day), ECT_STATUS_OK);
+    EXPECT_EQ(mjd, 62000);
+    EXPECT_EQ(ps_of_day, ECT_PS_PER_DAY + ECT_PS_PER_SECOND - 1);
+}
+
+TEST_F(EpochTest, EpochToMjdGlotSuccessAddNegativeLeapSecond)
+{
+    ect_epoch_t epoch;
+    int32_t mjd;
+    uint64_t ps_of_day;
+
+    // We add a negative leap second entry and test the end of the UTC day previous to that day,
+    // which is at 23:59:58 (23:59:59 is omitted)
+    ASSERT_EQ(ectLeapAdd(63000, 36), ECT_STATUS_OK);
+
+    epoch.mjd     = 62999;
+    epoch.psOfDay = 21 * ECT_PS_PER_HOUR + 37 * ECT_PS_PER_SECOND;
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_GLOT, &mjd, &ps_of_day), ECT_STATUS_OK);
+    EXPECT_EQ(mjd, 63000);
+    EXPECT_EQ(ps_of_day, 0);
+
+    epoch.mjd     = 63000;
+    epoch.psOfDay = 36 * ECT_PS_PER_SECOND;
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_GLOT, &mjd, &ps_of_day), ECT_STATUS_OK);
+    EXPECT_EQ(mjd, 63000);
+    EXPECT_EQ(ps_of_day, 3 * ECT_PS_PER_HOUR - ECT_PS_PER_SECOND);
+
+    epoch.mjd     = 63000;
+    epoch.psOfDay = 37 * ECT_PS_PER_SECOND;
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_GLOT, &mjd, &ps_of_day), ECT_STATUS_OK);
+    EXPECT_EQ(mjd, 63000);
+    EXPECT_EQ(ps_of_day, 3 * ECT_PS_PER_HOUR);
+
+    epoch.mjd     = 63000;
+    epoch.psOfDay = 21 * ECT_PS_PER_HOUR + 37 * ECT_PS_PER_SECOND - ECT_PS_PER_SECOND - 1;
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_GLOT, &mjd, &ps_of_day), ECT_STATUS_OK);
+    EXPECT_EQ(mjd, 63000);
+    EXPECT_EQ(ps_of_day, ECT_PS_PER_DAY - ECT_PS_PER_SECOND - 1);
+
+    epoch.mjd     = 63000;
+    epoch.psOfDay = 21 * ECT_PS_PER_HOUR + 37 * ECT_PS_PER_SECOND - ECT_PS_PER_SECOND;
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_GLOT, &mjd, &ps_of_day), ECT_STATUS_OK);
+    EXPECT_EQ(mjd, 63001);
     EXPECT_EQ(ps_of_day, 0);
 }
 
@@ -884,6 +1423,66 @@ TEST_F(EpochTest, EpochToMjdUtcUnnormalized)
     ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_UTC, &mjd, &ps_of_day), ECT_STATUS_OUT_OF_RANGE);
 }
 
+TEST_F(EpochTest, EpochToMjdGpstUnnormalized)
+{
+    ect_epoch_t epoch;
+    int32_t mjd;
+    uint64_t ps_of_day;
+
+    epoch.mjd     = 100;
+    epoch.psOfDay = ECT_PS_PER_DAY;
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_GPST, &mjd, &ps_of_day), ECT_STATUS_OUT_OF_RANGE);
+
+    epoch.mjd     = 0;
+    epoch.psOfDay = UINT64_MAX;
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_GPST, &mjd, &ps_of_day), ECT_STATUS_OUT_OF_RANGE);
+}
+
+TEST_F(EpochTest, EpochToMjdGstUnnormalized)
+{
+    ect_epoch_t epoch;
+    int32_t mjd;
+    uint64_t ps_of_day;
+
+    epoch.mjd     = 100;
+    epoch.psOfDay = ECT_PS_PER_DAY;
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_GST, &mjd, &ps_of_day), ECT_STATUS_OUT_OF_RANGE);
+
+    epoch.mjd     = 0;
+    epoch.psOfDay = UINT64_MAX;
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_GST, &mjd, &ps_of_day), ECT_STATUS_OUT_OF_RANGE);
+}
+
+TEST_F(EpochTest, EpochToMjdBdtUnnormalized)
+{
+    ect_epoch_t epoch;
+    int32_t mjd;
+    uint64_t ps_of_day;
+
+    epoch.mjd     = 100;
+    epoch.psOfDay = ECT_PS_PER_DAY;
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_BDT, &mjd, &ps_of_day), ECT_STATUS_OUT_OF_RANGE);
+
+    epoch.mjd     = 0;
+    epoch.psOfDay = UINT64_MAX;
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_BDT, &mjd, &ps_of_day), ECT_STATUS_OUT_OF_RANGE);
+}
+
+TEST_F(EpochTest, EpochToMjdGlotUnnormalized)
+{
+    ect_epoch_t epoch;
+    int32_t mjd;
+    uint64_t ps_of_day;
+
+    epoch.mjd     = 100;
+    epoch.psOfDay = ECT_PS_PER_DAY;
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_GLOT, &mjd, &ps_of_day), ECT_STATUS_OUT_OF_RANGE);
+
+    epoch.mjd     = 0;
+    epoch.psOfDay = UINT64_MAX;
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_GLOT, &mjd, &ps_of_day), ECT_STATUS_OUT_OF_RANGE);
+}
+
 TEST_F(EpochTest, EpochToMjdUtcBeforeFirstLeapSecondRejected)
 {
     ect_epoch_t epoch;
@@ -901,6 +1500,94 @@ TEST_F(EpochTest, EpochToMjdUtcBeforeFirstLeapSecondRejected)
     epoch.mjd     = 0;
     epoch.psOfDay = 0;
     ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_UTC, &mjd, &ps_of_day), ECT_STATUS_OUT_OF_RANGE);
+}
+
+TEST_F(EpochTest, EpochToMjdGpstBeforeOriginRejected)
+{
+    ect_epoch_t epoch;
+    int32_t mjd;
+    uint64_t ps_of_day;
+
+    epoch.mjd     = 44244;
+    epoch.psOfDay = 19 * ECT_PS_PER_SECOND - 1;
+
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_GPST, &mjd, &ps_of_day), ECT_STATUS_OUT_OF_RANGE);
+
+    epoch.mjd     = 44244;
+    epoch.psOfDay = 0;
+
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_GPST, &mjd, &ps_of_day), ECT_STATUS_OUT_OF_RANGE);
+
+    epoch.mjd     = 0;
+    epoch.psOfDay = 0;
+
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_GPST, &mjd, &ps_of_day), ECT_STATUS_OUT_OF_RANGE);
+}
+
+TEST_F(EpochTest, EpochToMjdGstBeforeOriginRejected)
+{
+    ect_epoch_t epoch;
+    int32_t mjd;
+    uint64_t ps_of_day;
+
+    epoch.mjd     = 51412;
+    epoch.psOfDay = 19 * ECT_PS_PER_SECOND - 1;
+
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_GST, &mjd, &ps_of_day), ECT_STATUS_OUT_OF_RANGE);
+
+    epoch.mjd     = 51412;
+    epoch.psOfDay = 0;
+
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_GST, &mjd, &ps_of_day), ECT_STATUS_OUT_OF_RANGE);
+
+    epoch.mjd     = 0;
+    epoch.psOfDay = 0;
+
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_GST, &mjd, &ps_of_day), ECT_STATUS_OUT_OF_RANGE);
+}
+
+TEST_F(EpochTest, EpochToMjdBdtBeforeOriginRejected)
+{
+    ect_epoch_t epoch;
+    int32_t mjd;
+    uint64_t ps_of_day;
+
+    epoch.mjd     = 53736;
+    epoch.psOfDay = 29 * ECT_PS_PER_SECOND - 1;
+
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_BDT, &mjd, &ps_of_day), ECT_STATUS_OUT_OF_RANGE);
+
+    epoch.mjd     = 53736;
+    epoch.psOfDay = 0;
+
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_BDT, &mjd, &ps_of_day), ECT_STATUS_OUT_OF_RANGE);
+
+    epoch.mjd     = 0;
+    epoch.psOfDay = 0;
+
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_BDT, &mjd, &ps_of_day), ECT_STATUS_OUT_OF_RANGE);
+}
+
+TEST_F(EpochTest, EpochToMjdGlotBeforeOriginRejected)
+{
+    ect_epoch_t epoch;
+    int32_t mjd;
+    uint64_t ps_of_day;
+
+    epoch.mjd     = 50083;
+    epoch.psOfDay = 33 * ECT_PS_PER_SECOND - 1;
+
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_BDT, &mjd, &ps_of_day), ECT_STATUS_OUT_OF_RANGE);
+
+    epoch.mjd     = 50083;
+    epoch.psOfDay = 0;
+
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_BDT, &mjd, &ps_of_day), ECT_STATUS_OUT_OF_RANGE);
+
+    epoch.mjd     = 0;
+    epoch.psOfDay = 0;
+
+    ASSERT_EQ(ectEpochToMjd(&epoch, ECT_SCALE_BDT, &mjd, &ps_of_day), ECT_STATUS_OUT_OF_RANGE);
 }
 
 TEST_F(EpochTest, EpochToMjdUt1Rejected)
