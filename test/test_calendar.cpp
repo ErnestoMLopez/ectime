@@ -12,7 +12,7 @@ class CalendarTest : public ::testing::Test {
     }
 };
 
-class ParameterizedByContinuousGnssTimeScale : public ::testing::TestWithParam<ect_time_scale_t> {
+class ParameterizedByContinuousTimeScale : public ::testing::TestWithParam<ect_time_scale_t> {
     void SetUp(void) override
     {
         ectLeapReset();
@@ -201,6 +201,23 @@ TEST_F(CalendarTest, EpochFromCalendarTaiStartOfDaySuccess)
     EXPECT_EQ(epoch, Epoch(61341, 0));
 }
 
+TEST_F(CalendarTest, EpochFromCalendarTtSuccess)
+{
+    ect_epoch_t epoch;
+
+    Calendar calendar = Calendar(2026, 10, 28, 12, 36, 5, 973012345678ULL);
+    ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_TT, &epoch), ECT_STATUS_OK);
+    EXPECT_EQ(epoch, Epoch(61341, 45333789012345678ULL));
+
+    calendar = Calendar(2026, 10, 28, 0, 0, 32, 184000000000ULL);
+    ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_TT, &epoch), ECT_STATUS_OK);
+    EXPECT_EQ(epoch, Epoch(61341, 0));
+
+    calendar = Calendar(2026, 10, 28, 0, 0, 0, 0);
+    ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_TT, &epoch), ECT_STATUS_OK);
+    EXPECT_EQ(epoch, Epoch(61340, ECT_PS_PER_DAY - 32 * ECT_PS_PER_SECOND - 184000000000ULL));
+}
+
 TEST_F(CalendarTest, EpochFromCalendarOutOfRangeGnssTimeScales)
 {
     ect_epoch_t epoch;
@@ -218,7 +235,7 @@ TEST_F(CalendarTest, EpochFromCalendarOutOfRangeGnssTimeScales)
     ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_GLOT, &epoch), ECT_STATUS_OUT_OF_RANGE);
 }
 
-TEST_P(ParameterizedByContinuousGnssTimeScale, EpochFromCalendarRejectLeapSecond)
+TEST_P(ParameterizedByContinuousTimeScale, EpochFromCalendarRejectLeapSecond)
 {
     ect_epoch_t epoch;
     ect_time_scale_t scale = GetParam();
@@ -288,6 +305,52 @@ TEST_F(CalendarTest, EpochToCalendarOutOfRangeYears)
     ASSERT_EQ(ectEpochToCalendar(&epoch, ECT_SCALE_TAI, &calendar), ECT_STATUS_OUT_OF_RANGE);
 }
 
+TEST_F(CalendarTest, EpochToCalendarTaiStartOfDaySuccess)
+{
+    ect_calendar_t calendar;
+
+    Epoch epoch = Epoch(0, 0);
+    ASSERT_EQ(ectEpochToCalendar(&epoch, ECT_SCALE_TAI, &calendar), ECT_STATUS_OK);
+    EXPECT_EQ(calendar, Calendar(1858, 11, 17, 0, 0, 0, 0));
+
+    epoch = Epoch(40587, 0);
+    ASSERT_EQ(ectEpochToCalendar(&epoch, ECT_SCALE_TAI, &calendar), ECT_STATUS_OK);
+    EXPECT_EQ(calendar, Calendar(1970, 1, 1, 0, 0, 0, 0));
+
+    epoch = Epoch(50083, 0);
+    ASSERT_EQ(ectEpochToCalendar(&epoch, ECT_SCALE_TAI, &calendar), ECT_STATUS_OK);
+    EXPECT_EQ(calendar, Calendar(1996, 1, 1, 0, 0, 0, 0));
+
+    epoch = Epoch(51544, 0);
+    ASSERT_EQ(ectEpochToCalendar(&epoch, ECT_SCALE_TAI, &calendar), ECT_STATUS_OK);
+    EXPECT_EQ(calendar, Calendar(2000, 1, 1, 0, 0, 0, 0));
+
+    epoch = Epoch(60369, 0);
+    ASSERT_EQ(ectEpochToCalendar(&epoch, ECT_SCALE_TAI, &calendar), ECT_STATUS_OK);
+    EXPECT_EQ(calendar, Calendar(2024, 2, 29, 0, 0, 0, 0));
+
+    epoch = Epoch(61341, 0);
+    ASSERT_EQ(ectEpochToCalendar(&epoch, ECT_SCALE_TAI, &calendar), ECT_STATUS_OK);
+    EXPECT_EQ(calendar, Calendar(2026, 10, 28, 0, 0, 0, 0));
+}
+
+TEST_F(CalendarTest, EpochToCalendarTtSuccess)
+{
+    ect_calendar_t calendar;
+
+    Epoch epoch = Epoch(61341, 45333789012345678ULL);
+    ASSERT_EQ(ectEpochToCalendar(&epoch, ECT_SCALE_TT, &calendar), ECT_STATUS_OK);
+    EXPECT_EQ(calendar, Calendar(2026, 10, 28, 12, 36, 5, 973012345678ULL));
+
+    epoch = Epoch(61341, 0);
+    ASSERT_EQ(ectEpochToCalendar(&epoch, ECT_SCALE_TT, &calendar), ECT_STATUS_OK);
+    EXPECT_EQ(calendar, Calendar(2026, 10, 28, 0, 0, 32, 184000000000ULL));
+
+    epoch = Epoch(61340, ECT_PS_PER_DAY - 32 * ECT_PS_PER_SECOND - 184000000000ULL);
+    ASSERT_EQ(ectEpochToCalendar(&epoch, ECT_SCALE_TT, &calendar), ECT_STATUS_OK);
+    EXPECT_EQ(calendar, Calendar(2026, 10, 28, 0, 0, 0, 0));
+}
+
 TEST_F(CalendarTest, EpochToCalendarGnssTimeScalesOrigin)
 {
     ect_calendar_t calendar;
@@ -336,6 +399,7 @@ TEST_F(CalendarTest, EpochToCalendarLeapSecondsDoNotAppearInContinuousTimeScales
     /* Test case: start of the leap second */
     Calendar calendar = Calendar(2016, 12, 31, 23, 59, 60, 0);
     ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_UTC, &epoch), ECT_STATUS_OK);
+    EXPECT_EQ(epoch, Epoch(57754, 36 * ECT_PS_PER_SECOND));
 
     ASSERT_EQ(ectEpochToCalendar(&epoch, ECT_SCALE_GPST, &result), ECT_STATUS_OK);
     EXPECT_EQ(result, Calendar(2017, 1, 1, 0, 0, 17, 0));
@@ -345,6 +409,7 @@ TEST_F(CalendarTest, EpochToCalendarLeapSecondsDoNotAppearInContinuousTimeScales
     /* Test case: end of the leap second */
     calendar = Calendar(2017, 1, 1, 0, 0, 0, 0);
     ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_UTC, &epoch), ECT_STATUS_OK);
+    EXPECT_EQ(epoch, Epoch(57754, 37 * ECT_PS_PER_SECOND));
 
     ASSERT_EQ(ectEpochToCalendar(&epoch, ECT_SCALE_GPST, &result), ECT_STATUS_OK);
     EXPECT_EQ(result, Calendar(2017, 1, 1, 0, 0, 18, 0));
@@ -362,6 +427,10 @@ TEST_F(CalendarTest, EpochToCalendarUt1Unsupported)
 
 INSTANTIATE_TEST_SUITE_P(
         CalendarTest,
-        ParameterizedByContinuousGnssTimeScale,
+        ParameterizedByContinuousTimeScale,
         ::testing::ValuesIn(
-                std::vector<ect_time_scale_t> { ECT_SCALE_GPST, ECT_SCALE_GST, ECT_SCALE_BDT }));
+                std::vector<ect_time_scale_t> { ECT_SCALE_TAI,
+                                                ECT_SCALE_TT,
+                                                ECT_SCALE_GPST,
+                                                ECT_SCALE_GST,
+                                                ECT_SCALE_BDT }));
