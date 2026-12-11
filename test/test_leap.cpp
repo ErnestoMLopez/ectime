@@ -5,7 +5,7 @@
 #include "ectime/ectime.h"
 
 
-class LeapTest : public EctimeTest, public testing::Test {
+class LeapTest : public ::testing::Test {
     void SetUp() override
     {
         ectLeapReset();

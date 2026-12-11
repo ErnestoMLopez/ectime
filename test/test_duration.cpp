@@ -7,7 +7,7 @@
 #include "ectime/ectime.h"
 
 
-class DurationTest : public EctimeTest, public testing::Test { };
+class DurationTest : public testing::Test { };
 
 TEST_F(DurationTest, NullArguments)
 {

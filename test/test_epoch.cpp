@@ -5,7 +5,7 @@
 #include "../src/ectimeinternal.h"
 #include "ectime/ectime.h"
 
-class EpochTest : public EctimeTest, public testing::Test {
+class EpochTest : public ::testing::Test {
     void SetUp(void) override
     {
         ectLeapReset();

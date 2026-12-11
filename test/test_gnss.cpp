@@ -5,7 +5,7 @@
 #include "../src/ectimeinternal.h"
 #include "ectime/ectime.h"
 
-class GnssTest : public EctimeTest, public testing::Test {
+class GnssTest : public ::testing::Test {
     void SetUp(void) override
     {
         ectLeapReset();
@@ -67,7 +67,7 @@ protected:
     }
 };
 
-class ParameterizedByGnssTimeScale : public EctimeParameterizedTest<ect_time_scale_t> {
+class ParameterizedByGnssTimeScale : public ::testing::TestWithParam<ect_time_scale_t> {
     void SetUp(void) override
     {
         ectLeapReset();
