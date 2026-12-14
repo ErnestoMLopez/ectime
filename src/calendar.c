@@ -406,8 +406,6 @@ ectEpochToCalendar(const ect_epoch_t* epoch, const ect_time_scale_t scale, ect_c
     int32_t mjd;
     uint64_t psOfDay;
     uint32_t lod;
-    int32_t glotMjd;
-    uint64_t glotPsOfDay;
     ect_status_t status;
 
     if (calendar == NULL) {
@@ -443,11 +441,11 @@ ectEpochToCalendar(const ect_epoch_t* epoch, const ect_time_scale_t scale, ect_c
         }
         return ectCalendarFromMjd(mjd, psOfDay, calendar);
     case ECT_SCALE_GLOT:
-        status = ectTaiToGlot(epoch, &glotMjd, &glotPsOfDay, NULL, &lod);
+        status = ectTaiToGlot(epoch, &mjd, &psOfDay, NULL, &lod);
         if (status != ECT_STATUS_OK) {
             return status;
         }
-        return ectCalendarFromGlotMjd(glotMjd, glotPsOfDay, lod, calendar);
+        return ectCalendarFromGlotMjd(mjd, psOfDay, lod, calendar);
     default:
         return ECT_STATUS_UNSUPPORTED_SCALE;
     }
@@ -462,8 +460,6 @@ ect_status_t ectEpochFromCalendar(
     uint32_t lod;
     int32_t mjd;
     uint64_t psOfDay;
-    int32_t glotMjd;
-    uint64_t glotPsOfDay;
     ect_status_t status;
 
     if (epoch == NULL) {
@@ -503,11 +499,11 @@ ect_status_t ectEpochFromCalendar(
         }
         return ectGnssToTai(mjd, psOfDay, scale, epoch);
     case ECT_SCALE_GLOT:
-        status = ectCalendarToGlotMjd(calendar, &glotMjd, &glotPsOfDay, &dat, &lod);
+        status = ectCalendarToGlotMjd(calendar, &mjd, &psOfDay, &dat, &lod);
         if (status != ECT_STATUS_OK) {
             return status;
         }
-        return ectGlotToTai(glotMjd, glotPsOfDay, dat, lod, epoch);
+        return ectGlotToTai(mjd, psOfDay, dat, lod, epoch);
     default:
         return ECT_STATUS_UNSUPPORTED_SCALE;
     }
