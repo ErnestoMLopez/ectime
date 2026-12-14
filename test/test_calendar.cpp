@@ -374,6 +374,183 @@ TEST_F(CalendarTest, EpochFromCalendarGnssTimeScalesOrigin)
     EXPECT_EQ(epoch, Epoch(50082, 21 * ECT_PS_PER_HOUR + 29 * ECT_PS_PER_SECOND));
 }
 
+TEST_F(CalendarTest, EpochFromCalendarGlotSuccessNominalDay)
+{
+    ect_epoch_t epoch;
+
+    Calendar calendar = Calendar(1996, 1, 2, 0, 0, 0, 0);
+    ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_GLOT, &epoch), ECT_STATUS_OK);
+    EXPECT_EQ(epoch, Epoch(50083, 21 * ECT_PS_PER_HOUR + 30 * ECT_PS_PER_SECOND));
+
+    calendar = Calendar(1996, 1, 2, 3, 0, 0, 0);
+    ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_GLOT, &epoch), ECT_STATUS_OK);
+    EXPECT_EQ(epoch, Epoch(50084, 30 * ECT_PS_PER_SECOND));
+
+    calendar = Calendar(2026, 10, 28, 0, 0, 0, 0);
+    ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_GLOT, &epoch), ECT_STATUS_OK);
+    EXPECT_EQ(epoch, Epoch(61340, 21 * ECT_PS_PER_HOUR + 37 * ECT_PS_PER_SECOND));
+
+    calendar = Calendar(2026, 10, 28, 23, 59, 59, 0);
+    ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_GLOT, &epoch), ECT_STATUS_OK);
+    EXPECT_EQ(epoch, Epoch(61341, 21 * ECT_PS_PER_HOUR + 36 * ECT_PS_PER_SECOND));
+}
+
+TEST_F(CalendarTest, EpochFromCalendarGlotInvalidNominalDay)
+{
+    ect_epoch_t epoch;
+
+    Calendar calendar = Calendar(1996, 1, 2, 2, 59, 60, 0);
+    ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_UTC, &epoch), ECT_STATUS_INVALID_CALENDAR);
+
+    calendar = Calendar(1996, 1, 2, 23, 59, 60, 0);
+    ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_UTC, &epoch), ECT_STATUS_INVALID_CALENDAR);
+
+    calendar = Calendar(2027, 1, 1, 2, 59, 60, 0);
+    ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_UTC, &epoch), ECT_STATUS_INVALID_CALENDAR);
+
+    calendar = Calendar(2027, 1, 1, 23, 59, 60, 0);
+    ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_UTC, &epoch), ECT_STATUS_INVALID_CALENDAR);
+}
+
+TEST_F(CalendarTest, EpochFromCalendarGlotSuccessPositiveLeapSecond)
+{
+    ect_epoch_t epoch;
+
+    Calendar calendar = Calendar(1996, 1, 1, 0, 0, 0, 0);
+    ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_GLOT, &epoch), ECT_STATUS_OK);
+    EXPECT_EQ(epoch, Epoch(50082, 21 * ECT_PS_PER_HOUR + 29 * ECT_PS_PER_SECOND));
+
+    calendar = Calendar(1996, 1, 1, 2, 59, 59, 0);
+    ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_GLOT, &epoch), ECT_STATUS_OK);
+    EXPECT_EQ(epoch, Epoch(50083, 28 * ECT_PS_PER_SECOND));
+
+    calendar = Calendar(1996, 1, 1, 2, 59, 60, 0);
+    ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_GLOT, &epoch), ECT_STATUS_OK);
+    EXPECT_EQ(epoch, Epoch(50083, 29 * ECT_PS_PER_SECOND));
+
+    calendar = Calendar(1996, 1, 1, 2, 59, 60, ECT_PS_PER_SECOND - 1);
+    ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_GLOT, &epoch), ECT_STATUS_OK);
+    EXPECT_EQ(epoch, Epoch(50083, 30 * ECT_PS_PER_SECOND - 1));
+
+    calendar = Calendar(1996, 1, 1, 3, 0, 0, 0);
+    ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_GLOT, &epoch), ECT_STATUS_OK);
+    EXPECT_EQ(epoch, Epoch(50083, 30 * ECT_PS_PER_SECOND));
+
+    calendar = Calendar(1996, 1, 1, 23, 59, 59, ECT_PS_PER_SECOND - 1);
+    ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_GLOT, &epoch), ECT_STATUS_OK);
+    EXPECT_EQ(epoch, Epoch(50083, 21 * ECT_PS_PER_HOUR + 30 * ECT_PS_PER_SECOND - 1));
+
+    calendar = Calendar(1996, 1, 2, 0, 0, 0, 0);
+    ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_GLOT, &epoch), ECT_STATUS_OK);
+    EXPECT_EQ(epoch, Epoch(50083, 21 * ECT_PS_PER_HOUR + 30 * ECT_PS_PER_SECOND));
+
+
+    ASSERT_EQ(ectLeapAdd(61406, 38), ECT_STATUS_OK);
+
+    calendar = Calendar(2027, 1, 1, 0, 0, 0, 0);
+    ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_GLOT, &epoch), ECT_STATUS_OK);
+    EXPECT_EQ(epoch, Epoch(61405, 21 * ECT_PS_PER_HOUR + 37 * ECT_PS_PER_SECOND));
+
+    calendar = Calendar(2027, 1, 1, 2, 59, 59, 0);
+    ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_GLOT, &epoch), ECT_STATUS_OK);
+    EXPECT_EQ(epoch, Epoch(61406, 36 * ECT_PS_PER_SECOND));
+
+    calendar = Calendar(2027, 1, 1, 2, 59, 60, 0);
+    ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_GLOT, &epoch), ECT_STATUS_OK);
+    EXPECT_EQ(epoch, Epoch(61406, 37 * ECT_PS_PER_SECOND));
+
+    calendar = Calendar(2027, 1, 1, 2, 59, 60, ECT_PS_PER_SECOND - 1);
+    ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_GLOT, &epoch), ECT_STATUS_OK);
+    EXPECT_EQ(epoch, Epoch(61406, 38 * ECT_PS_PER_SECOND - 1));
+
+    calendar = Calendar(2027, 1, 1, 3, 0, 0, 0);
+    ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_GLOT, &epoch), ECT_STATUS_OK);
+    EXPECT_EQ(epoch, Epoch(61406, 38 * ECT_PS_PER_SECOND));
+
+    calendar = Calendar(2027, 1, 1, 23, 59, 59, ECT_PS_PER_SECOND - 1);
+    ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_GLOT, &epoch), ECT_STATUS_OK);
+    EXPECT_EQ(epoch, Epoch(61406, 21 * ECT_PS_PER_HOUR + 38 * ECT_PS_PER_SECOND - 1));
+
+    calendar = Calendar(2027, 1, 2, 0, 0, 0, 0);
+    ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_GLOT, &epoch), ECT_STATUS_OK);
+    EXPECT_EQ(epoch, Epoch(61406, 21 * ECT_PS_PER_HOUR + 38 * ECT_PS_PER_SECOND));
+}
+
+TEST_F(CalendarTest, EpochFromCalendarGlotInvalidPositiveLeapSecond)
+{
+    ect_epoch_t epoch;
+
+    ASSERT_EQ(ectLeapAdd(61406, 38), ECT_STATUS_OK);
+
+    Calendar calendar = Calendar(2027, 1, 1, 2, 59, 60, ECT_PS_PER_SECOND - 1);
+    ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_GLOT, &epoch), ECT_STATUS_OK);
+
+    calendar = Calendar(2027, 1, 1, 2, 59, 61, 0);
+    ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_GLOT, &epoch), ECT_STATUS_INVALID_CALENDAR);
+
+    calendar = Calendar(2027, 1, 1, 23, 59, 60, 0);
+    ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_GLOT, &epoch), ECT_STATUS_INVALID_CALENDAR);
+}
+
+TEST_F(CalendarTest, EpochFromCalendarGlotNegativePositiveLeapSecond)
+{
+    ect_epoch_t epoch;
+
+    ASSERT_EQ(ectLeapAdd(61406, 36), ECT_STATUS_OK);
+
+    Calendar calendar = Calendar(2027, 1, 1, 0, 0, 0, 0);
+    ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_GLOT, &epoch), ECT_STATUS_OK);
+    EXPECT_EQ(epoch, Epoch(61405, 21 * ECT_PS_PER_HOUR + 37 * ECT_PS_PER_SECOND));
+
+    calendar = Calendar(2027, 1, 1, 2, 59, 58, 0);
+    ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_GLOT, &epoch), ECT_STATUS_OK);
+    EXPECT_EQ(epoch, Epoch(61406, 35 * ECT_PS_PER_SECOND));
+
+    calendar = Calendar(2027, 1, 1, 2, 59, 58, ECT_PS_PER_SECOND - 1);
+    ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_GLOT, &epoch), ECT_STATUS_OK);
+    EXPECT_EQ(epoch, Epoch(61406, 36 * ECT_PS_PER_SECOND - 1));
+
+    calendar = Calendar(2027, 1, 1, 3, 0, 0, 0);
+    ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_GLOT, &epoch), ECT_STATUS_OK);
+    EXPECT_EQ(epoch, Epoch(61406, 36 * ECT_PS_PER_SECOND));
+
+    calendar = Calendar(2027, 1, 1, 23, 59, 59, ECT_PS_PER_SECOND - 1);
+    ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_GLOT, &epoch), ECT_STATUS_OK);
+    EXPECT_EQ(epoch, Epoch(61406, 21 * ECT_PS_PER_HOUR + 36 * ECT_PS_PER_SECOND - 1));
+
+    calendar = Calendar(2027, 1, 2, 0, 0, 0, 0);
+    ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_GLOT, &epoch), ECT_STATUS_OK);
+    EXPECT_EQ(epoch, Epoch(61406, 21 * ECT_PS_PER_HOUR + 36 * ECT_PS_PER_SECOND));
+}
+
+TEST_F(CalendarTest, EpochFromCalendarGlotInvalidNegativeLeapSecond)
+{
+    ect_epoch_t epoch;
+
+    ASSERT_EQ(ectLeapAdd(61406, 36), ECT_STATUS_OK);
+
+    Calendar calendar = Calendar(2027, 1, 1, 2, 59, 58, ECT_PS_PER_SECOND - 1);
+    ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_GLOT, &epoch), ECT_STATUS_OK);
+
+    calendar = Calendar(2027, 1, 1, 2, 59, 59, 0);
+    ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_GLOT, &epoch), ECT_STATUS_INVALID_CALENDAR);
+
+    calendar = Calendar(2027, 1, 1, 2, 59, 59, ECT_PS_PER_SECOND - 1);
+    ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_GLOT, &epoch), ECT_STATUS_INVALID_CALENDAR);
+
+    calendar = Calendar(2027, 1, 1, 2, 59, 60, 0);
+    ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_GLOT, &epoch), ECT_STATUS_INVALID_CALENDAR);
+
+    calendar = Calendar(2027, 1, 1, 2, 59, 60, ECT_PS_PER_SECOND - 1);
+    ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_GLOT, &epoch), ECT_STATUS_INVALID_CALENDAR);
+
+    calendar = Calendar(2027, 1, 1, 23, 59, 59, 0);
+    ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_GLOT, &epoch), ECT_STATUS_OK);
+
+    calendar = Calendar(2027, 1, 1, 23, 59, 59, ECT_PS_PER_SECOND - 1);
+    ASSERT_EQ(ectEpochFromCalendar(&calendar, ECT_SCALE_GLOT, &epoch), ECT_STATUS_OK);
+}
+
 TEST_F(CalendarTest, EpochFromCalendarUt1Unsupported)
 {
     ect_epoch_t epoch;
@@ -553,6 +730,122 @@ TEST_F(CalendarTest, EpochToCalendarOutOfRangeGnssTimeScales)
 
     epoch = Epoch(50082, 21 * ECT_PS_PER_HOUR + 29 * ECT_PS_PER_SECOND - 1);
     ASSERT_EQ(ectEpochToCalendar(&epoch, ECT_SCALE_GLOT, &calendar), ECT_STATUS_OUT_OF_RANGE);
+}
+
+TEST_F(CalendarTest, EpochToCalendarGlotSuccessNominalDay)
+{
+    ect_calendar_t calendar;
+
+    Epoch epoch = Epoch(50083, 21 * ECT_PS_PER_HOUR + 30 * ECT_PS_PER_SECOND);
+    ASSERT_EQ(ectEpochToCalendar(&epoch, ECT_SCALE_GLOT, &calendar), ECT_STATUS_OK);
+    EXPECT_EQ(calendar, Calendar(1996, 1, 2, 0, 0, 0, 0));
+
+    epoch = Epoch(50084, 30 * ECT_PS_PER_SECOND);
+    ASSERT_EQ(ectEpochToCalendar(&epoch, ECT_SCALE_GLOT, &calendar), ECT_STATUS_OK);
+    EXPECT_EQ(calendar, Calendar(1996, 1, 2, 3, 0, 0, 0));
+
+    epoch = Epoch(61340, 21 * ECT_PS_PER_HOUR + 37 * ECT_PS_PER_SECOND);
+    ASSERT_EQ(ectEpochToCalendar(&epoch, ECT_SCALE_GLOT, &calendar), ECT_STATUS_OK);
+    EXPECT_EQ(calendar, Calendar(2026, 10, 28, 0, 0, 0, 0));
+
+    epoch = Epoch(61341, 21 * ECT_PS_PER_HOUR + 36 * ECT_PS_PER_SECOND);
+    ASSERT_EQ(ectEpochToCalendar(&epoch, ECT_SCALE_GLOT, &calendar), ECT_STATUS_OK);
+    EXPECT_EQ(calendar, Calendar(2026, 10, 28, 23, 59, 59, 0));
+}
+
+TEST_F(CalendarTest, EpochToCalendarGlotSuccessPositiveLeapSecond)
+{
+    ect_calendar_t calendar;
+
+    Epoch epoch = Epoch(50082, 21 * ECT_PS_PER_HOUR + 29 * ECT_PS_PER_SECOND);
+    ASSERT_EQ(ectEpochToCalendar(&epoch, ECT_SCALE_GLOT, &calendar), ECT_STATUS_OK);
+    EXPECT_EQ(calendar, Calendar(1996, 1, 1, 0, 0, 0, 0));
+
+    epoch = Epoch(50083, 28 * ECT_PS_PER_SECOND);
+    ASSERT_EQ(ectEpochToCalendar(&epoch, ECT_SCALE_GLOT, &calendar), ECT_STATUS_OK);
+    EXPECT_EQ(calendar, Calendar(1996, 1, 1, 2, 59, 59, 0));
+
+    epoch = Epoch(50083, 29 * ECT_PS_PER_SECOND);
+    ASSERT_EQ(ectEpochToCalendar(&epoch, ECT_SCALE_GLOT, &calendar), ECT_STATUS_OK);
+    EXPECT_EQ(calendar, Calendar(1996, 1, 1, 2, 59, 60, 0));
+
+    epoch = Epoch(50083, 30 * ECT_PS_PER_SECOND - 1);
+    ASSERT_EQ(ectEpochToCalendar(&epoch, ECT_SCALE_GLOT, &calendar), ECT_STATUS_OK);
+    EXPECT_EQ(calendar, Calendar(1996, 1, 1, 2, 59, 60, ECT_PS_PER_SECOND - 1));
+
+    epoch = Epoch(50083, 30 * ECT_PS_PER_SECOND);
+    ASSERT_EQ(ectEpochToCalendar(&epoch, ECT_SCALE_GLOT, &calendar), ECT_STATUS_OK);
+    EXPECT_EQ(calendar, Calendar(1996, 1, 1, 3, 0, 0, 0));
+
+    epoch = Epoch(50083, 21 * ECT_PS_PER_HOUR + 30 * ECT_PS_PER_SECOND - 1);
+    ASSERT_EQ(ectEpochToCalendar(&epoch, ECT_SCALE_GLOT, &calendar), ECT_STATUS_OK);
+    EXPECT_EQ(calendar, Calendar(1996, 1, 1, 23, 59, 59, ECT_PS_PER_SECOND - 1));
+
+    epoch = Epoch(50083, 21 * ECT_PS_PER_HOUR + 30 * ECT_PS_PER_SECOND);
+    ASSERT_EQ(ectEpochToCalendar(&epoch, ECT_SCALE_GLOT, &calendar), ECT_STATUS_OK);
+    EXPECT_EQ(calendar, Calendar(1996, 1, 2, 0, 0, 0, 0));
+
+
+    ASSERT_EQ(ectLeapAdd(61406, 38), ECT_STATUS_OK);
+
+    epoch = Epoch(61405, 21 * ECT_PS_PER_HOUR + 37 * ECT_PS_PER_SECOND);
+    ASSERT_EQ(ectEpochToCalendar(&epoch, ECT_SCALE_GLOT, &calendar), ECT_STATUS_OK);
+    EXPECT_EQ(calendar, Calendar(2027, 1, 1, 0, 0, 0, 0));
+
+    epoch = Epoch(61406, 36 * ECT_PS_PER_SECOND);
+    ASSERT_EQ(ectEpochToCalendar(&epoch, ECT_SCALE_GLOT, &calendar), ECT_STATUS_OK);
+    EXPECT_EQ(calendar, Calendar(2027, 1, 1, 2, 59, 59, 0));
+
+    epoch = Epoch(61406, 37 * ECT_PS_PER_SECOND);
+    ASSERT_EQ(ectEpochToCalendar(&epoch, ECT_SCALE_GLOT, &calendar), ECT_STATUS_OK);
+    EXPECT_EQ(calendar, Calendar(2027, 1, 1, 2, 59, 60, 0));
+
+    epoch = Epoch(61406, 38 * ECT_PS_PER_SECOND - 1);
+    ASSERT_EQ(ectEpochToCalendar(&epoch, ECT_SCALE_GLOT, &calendar), ECT_STATUS_OK);
+    EXPECT_EQ(calendar, Calendar(2027, 1, 1, 2, 59, 60, ECT_PS_PER_SECOND - 1));
+
+    epoch = Epoch(61406, 38 * ECT_PS_PER_SECOND);
+    ASSERT_EQ(ectEpochToCalendar(&epoch, ECT_SCALE_GLOT, &calendar), ECT_STATUS_OK);
+    EXPECT_EQ(calendar, Calendar(2027, 1, 1, 3, 0, 0, 0));
+
+    epoch = Epoch(61406, 21 * ECT_PS_PER_HOUR + 38 * ECT_PS_PER_SECOND - 1);
+    ASSERT_EQ(ectEpochToCalendar(&epoch, ECT_SCALE_GLOT, &calendar), ECT_STATUS_OK);
+    EXPECT_EQ(calendar, Calendar(2027, 1, 1, 23, 59, 59, ECT_PS_PER_SECOND - 1));
+
+    epoch = Epoch(61406, 21 * ECT_PS_PER_HOUR + 38 * ECT_PS_PER_SECOND);
+    ASSERT_EQ(ectEpochToCalendar(&epoch, ECT_SCALE_GLOT, &calendar), ECT_STATUS_OK);
+    EXPECT_EQ(calendar, Calendar(2027, 1, 2, 0, 0, 0, 0));
+}
+
+TEST_F(CalendarTest, EpochToCalendarGlotNegativePositiveLeapSecond)
+{
+    ect_calendar_t calendar;
+
+    ASSERT_EQ(ectLeapAdd(61406, 36), ECT_STATUS_OK);
+
+    Epoch epoch = Epoch(61405, 21 * ECT_PS_PER_HOUR + 37 * ECT_PS_PER_SECOND);
+    ASSERT_EQ(ectEpochToCalendar(&epoch, ECT_SCALE_GLOT, &calendar), ECT_STATUS_OK);
+    EXPECT_EQ(calendar, Calendar(2027, 1, 1, 0, 0, 0, 0));
+
+    epoch = Epoch(61406, 35 * ECT_PS_PER_SECOND);
+    ASSERT_EQ(ectEpochToCalendar(&epoch, ECT_SCALE_GLOT, &calendar), ECT_STATUS_OK);
+    EXPECT_EQ(calendar, Calendar(2027, 1, 1, 2, 59, 58, 0));
+
+    epoch = Epoch(61406, 36 * ECT_PS_PER_SECOND - 1);
+    ASSERT_EQ(ectEpochToCalendar(&epoch, ECT_SCALE_GLOT, &calendar), ECT_STATUS_OK);
+    EXPECT_EQ(calendar, Calendar(2027, 1, 1, 2, 59, 58, ECT_PS_PER_SECOND - 1));
+
+    epoch = Epoch(61406, 36 * ECT_PS_PER_SECOND);
+    ASSERT_EQ(ectEpochToCalendar(&epoch, ECT_SCALE_GLOT, &calendar), ECT_STATUS_OK);
+    EXPECT_EQ(calendar, Calendar(2027, 1, 1, 3, 0, 0, 0));
+
+    epoch = Epoch(61406, 21 * ECT_PS_PER_HOUR + 36 * ECT_PS_PER_SECOND - 1);
+    ASSERT_EQ(ectEpochToCalendar(&epoch, ECT_SCALE_GLOT, &calendar), ECT_STATUS_OK);
+    EXPECT_EQ(calendar, Calendar(2027, 1, 1, 23, 59, 59, ECT_PS_PER_SECOND - 1));
+
+    epoch = Epoch(61406, 21 * ECT_PS_PER_HOUR + 36 * ECT_PS_PER_SECOND);
+    ASSERT_EQ(ectEpochToCalendar(&epoch, ECT_SCALE_GLOT, &calendar), ECT_STATUS_OK);
+    EXPECT_EQ(calendar, Calendar(2027, 1, 2, 0, 0, 0, 0));
 }
 
 TEST_F(CalendarTest, EpochToCalendarLeapSecondsDoNotAppearInContinuousTimeScales)
