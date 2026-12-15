@@ -29,6 +29,9 @@ extern "C" {
  * =======================================================================
  */
 
+/** Offset from Modified Julian Date to Julian Date. */
+#define ECT_JD_MJD_OFFSET 2400000.5
+
 /** GLOT MJD of GLOT day zero, 1996-01-01. */
 #define ECT_GLOT_MJD0 50083
 
