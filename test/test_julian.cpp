@@ -18,6 +18,34 @@ class ParameterizedByGnssContinuousTimeScale : public ::testing::TestWithParam<e
     }
 };
 
+TEST_F(JulianTest, NullArguments)
+{
+    ect_julian_date_t jd;
+    ect_epoch_t epoch;
+
+    ASSERT_EQ(ectEpochFromJulianDate(NULL, ECT_SCALE_TAI, &epoch), ECT_STATUS_NULL_ARGUMENT);
+    ASSERT_EQ(ectEpochFromJulianDate(&jd, ECT_SCALE_TAI, NULL), ECT_STATUS_NULL_ARGUMENT);
+    ASSERT_EQ(ectEpochToJulianDate(NULL, ECT_SCALE_TAI, &jd), ECT_STATUS_NULL_ARGUMENT);
+    ASSERT_EQ(ectEpochToJulianDate(&epoch, ECT_SCALE_TAI, NULL), ECT_STATUS_NULL_ARGUMENT);
+}
+
+TEST_F(JulianTest, EpochFromJulianOutOfRangeEpoch)
+{
+    ect_epoch_t epoch;
+
+    JulianDate jd = JulianDate((double)INT32_MAX + 2400002.5, 0.0);
+    ASSERT_EQ(ectEpochFromJulianDate(&jd, ECT_SCALE_TAI, &epoch), ECT_STATUS_OUT_OF_RANGE);
+
+    jd = JulianDate((double)INT32_MAX, 2400002.5);
+    ASSERT_EQ(ectEpochFromJulianDate(&jd, ECT_SCALE_TAI, &epoch), ECT_STATUS_OUT_OF_RANGE);
+
+    jd = JulianDate((double)INT32_MIN + 2399998.5, 0.0);
+    ASSERT_EQ(ectEpochFromJulianDate(&jd, ECT_SCALE_TAI, &epoch), ECT_STATUS_OUT_OF_RANGE);
+
+    jd = JulianDate((double)INT32_MIN, 2399998.5);
+    ASSERT_EQ(ectEpochFromJulianDate(&jd, ECT_SCALE_TAI, &epoch), ECT_STATUS_OUT_OF_RANGE);
+}
+
 TEST_F(JulianTest, EpochFromJulianTaiSuccess)
 {
     ect_epoch_t epoch;
@@ -207,38 +235,23 @@ TEST_F(JulianTest, EpochFromJulianUtcSuccessNegativeLeapSecond)
     EXPECT_NEAR(epoch.psOfDay, 37 * ECT_PS_PER_SECOND, tol);
 }
 
-TEST_F(JulianTest, EpochFromJulianGpstOrigin)
+TEST_F(JulianTest, EpochFromJulianGnssTimeScalesOrigin)
 {
     ect_epoch_t epoch;
 
     JulianDate jd = JulianDate(2400000.5, 44244.0);
     ASSERT_EQ(ectEpochFromJulianDate(&jd, ECT_SCALE_GPST, &epoch), ECT_STATUS_OK);
     EXPECT_EQ(epoch, Epoch(44244, 19 * ECT_PS_PER_SECOND));
-}
 
-TEST_F(JulianTest, EpochFromJulianGstOrigin)
-{
-    ect_epoch_t epoch;
-
-    JulianDate jd = JulianDate(2400000.5, 51412.0);
+    jd = JulianDate(2400000.5, 51412.0);
     ASSERT_EQ(ectEpochFromJulianDate(&jd, ECT_SCALE_GST, &epoch), ECT_STATUS_OK);
     EXPECT_EQ(epoch, Epoch(51412, 19 * ECT_PS_PER_SECOND));
-}
 
-TEST_F(JulianTest, EpochFromJulianBdtOrigin)
-{
-    ect_epoch_t epoch;
-
-    JulianDate jd = JulianDate(2400000.5, 53736.0);
+    jd = JulianDate(2400000.5, 53736.0);
     ASSERT_EQ(ectEpochFromJulianDate(&jd, ECT_SCALE_BDT, &epoch), ECT_STATUS_OK);
     EXPECT_EQ(epoch, Epoch(53736, 33 * ECT_PS_PER_SECOND));
-}
 
-TEST_F(JulianTest, EpochFromJulianGlotOrigin)
-{
-    ect_epoch_t epoch;
-
-    JulianDate jd = JulianDate(2400000.5, 50083.0);
+    jd = JulianDate(2400000.5, 50083.0);
     ASSERT_EQ(ectEpochFromJulianDate(&jd, ECT_SCALE_GLOT, &epoch), ECT_STATUS_OK);
     EXPECT_EQ(epoch, Epoch(50082, 21 * ECT_PS_PER_HOUR + 29 * ECT_PS_PER_SECOND));
 }
@@ -346,6 +359,59 @@ TEST_F(JulianTest, EpochFromJulianGlotSuccessNegativeLeapSecond)
     jd = JulianDate(2461407.5, 0.0);
     ASSERT_EQ(ectEpochFromJulianDate(&jd, ECT_SCALE_GLOT, &epoch), ECT_STATUS_OK);
     EXPECT_EQ(epoch, Epoch(61406, 21 * ECT_PS_PER_HOUR + 36 * ECT_PS_PER_SECOND));
+}
+
+TEST_F(JulianTest, EpochFromJulianUtcOutOfRange)
+{
+    ect_epoch_t epoch;
+
+    JulianDate jd = JulianDate(2400000.5, 41316.0);
+    ASSERT_EQ(ectEpochFromJulianDate(&jd, ECT_SCALE_UTC, &epoch), ECT_STATUS_OUT_OF_RANGE);
+
+    jd = JulianDate(2441316.5, 0.0);
+    ASSERT_EQ(ectEpochFromJulianDate(&jd, ECT_SCALE_UTC, &epoch), ECT_STATUS_OUT_OF_RANGE);
+
+    jd = JulianDate(2441316.5, 0.999999);
+    ASSERT_EQ(ectEpochFromJulianDate(&jd, ECT_SCALE_UTC, &epoch), ECT_STATUS_OUT_OF_RANGE);
+
+    jd = JulianDate(2441316.5, 1.0);
+    ASSERT_EQ(ectEpochFromJulianDate(&jd, ECT_SCALE_UTC, &epoch), ECT_STATUS_OK);
+}
+
+TEST_F(JulianTest, EpochFromJulianGnssTimeScalesOutOfRange)
+{
+    ect_epoch_t epoch;
+
+    JulianDate jd = JulianDate(2400000.5, 44243.999999);
+    ASSERT_EQ(ectEpochFromJulianDate(&jd, ECT_SCALE_GPST, &epoch), ECT_STATUS_OUT_OF_RANGE);
+
+    jd = JulianDate(2400000.5, 51411.999999);
+    ASSERT_EQ(ectEpochFromJulianDate(&jd, ECT_SCALE_GST, &epoch), ECT_STATUS_OUT_OF_RANGE);
+
+    jd = JulianDate(2400000.5, 53735.999999);
+    ASSERT_EQ(ectEpochFromJulianDate(&jd, ECT_SCALE_BDT, &epoch), ECT_STATUS_OUT_OF_RANGE);
+
+    jd = JulianDate(2400000.5, 50082.999999);
+    ASSERT_EQ(ectEpochFromJulianDate(&jd, ECT_SCALE_GLOT, &epoch), ECT_STATUS_OUT_OF_RANGE);
+}
+
+TEST_F(JulianTest, EpochFromJulianUt1Unsupported)
+{
+    ect_epoch_t epoch;
+
+    JulianDate jd = JulianDate(2400000.5, 44243.999999);
+    ASSERT_EQ(ectEpochFromJulianDate(&jd, ECT_SCALE_UT1, &epoch), ECT_STATUS_UNSUPPORTED_SCALE);
+}
+
+TEST_F(JulianTest, EpochToJulianOutOfRangeEpoch)
+{
+    ect_julian_date_t jd;
+
+    Epoch epoch = Epoch(0, ECT_PS_PER_DAY);
+    ASSERT_EQ(ectEpochToJulianDate(&epoch, ECT_SCALE_TAI, &jd), ECT_STATUS_OUT_OF_RANGE);
+
+    epoch = Epoch(0, UINT64_MAX);
+    ASSERT_EQ(ectEpochToJulianDate(&epoch, ECT_SCALE_TAI, &jd), ECT_STATUS_OUT_OF_RANGE);
 }
 
 TEST_F(JulianTest, EpochToJulianTaiSuccess)
@@ -505,38 +571,23 @@ TEST_F(JulianTest, EpochToJulianUtcSuccessNegativeLeapSecond)
     EXPECT_JULIANDATE_NEAR(jd, JulianDate(2457754.5, 0.0), tol);
 }
 
-TEST_F(JulianTest, EpochToJulianGpstOrigin)
+TEST_F(JulianTest, EpochToJulianGnssTimeScalesOrigin)
 {
     ect_julian_date_t jd;
 
     Epoch epoch = Epoch(44244, 19 * ECT_PS_PER_SECOND);
     ASSERT_EQ(ectEpochToJulianDate(&epoch, ECT_SCALE_GPST, &jd), ECT_STATUS_OK);
     EXPECT_JULIANDATE_EQ(jd, JulianDate(2444244.5, 0.0));
-}
 
-TEST_F(JulianTest, EpochToJulianGstOrigin)
-{
-    ect_julian_date_t jd;
-
-    Epoch epoch = Epoch(51412, 19 * ECT_PS_PER_SECOND);
+    epoch = Epoch(51412, 19 * ECT_PS_PER_SECOND);
     ASSERT_EQ(ectEpochToJulianDate(&epoch, ECT_SCALE_GST, &jd), ECT_STATUS_OK);
     EXPECT_JULIANDATE_EQ(jd, JulianDate(2451412.5, 0.0));
-}
 
-TEST_F(JulianTest, EpochToJulianBdtOrigin)
-{
-    ect_julian_date_t jd;
-
-    Epoch epoch = Epoch(53736, 33 * ECT_PS_PER_SECOND);
+    epoch = Epoch(53736, 33 * ECT_PS_PER_SECOND);
     ASSERT_EQ(ectEpochToJulianDate(&epoch, ECT_SCALE_BDT, &jd), ECT_STATUS_OK);
     EXPECT_JULIANDATE_EQ(jd, JulianDate(2453736.5, 0.0));
-}
 
-TEST_F(JulianTest, EpochToJulianGlotOrigin)
-{
-    ect_julian_date_t jd;
-
-    Epoch epoch = Epoch(50082, 21 * ECT_PS_PER_HOUR + 29 * ECT_PS_PER_SECOND);
+    epoch = Epoch(50082, 21 * ECT_PS_PER_HOUR + 29 * ECT_PS_PER_SECOND);
     ASSERT_EQ(ectEpochToJulianDate(&epoch, ECT_SCALE_GLOT, &jd), ECT_STATUS_OK);
     EXPECT_JULIANDATE_EQ(jd, JulianDate(2450083.5, 0.0));
 }
@@ -644,6 +695,45 @@ TEST_F(JulianTest, EpochToJulianGlotSuccessNegativeLeapSecond)
     epoch = Epoch(61406, 21 * ECT_PS_PER_HOUR + 36 * ECT_PS_PER_SECOND);
     ASSERT_EQ(ectEpochToJulianDate(&epoch, ECT_SCALE_GLOT, &jd), ECT_STATUS_OK);
     EXPECT_JULIANDATE_EQ(jd, JulianDate(2461407.5, 0.0));
+}
+
+TEST_F(JulianTest, EpochToJulianUtcOutOfRange)
+{
+    ect_julian_date_t jd;
+
+    Epoch epoch = Epoch(41317, 0);
+    ASSERT_EQ(ectEpochToJulianDate(&epoch, ECT_SCALE_UTC, &jd), ECT_STATUS_OUT_OF_RANGE);
+
+    epoch = Epoch(41317, 10 * ECT_PS_PER_SECOND - 1);
+    ASSERT_EQ(ectEpochToJulianDate(&epoch, ECT_SCALE_UTC, &jd), ECT_STATUS_OUT_OF_RANGE);
+
+    epoch = Epoch(41317, 10 * ECT_PS_PER_SECOND);
+    ASSERT_EQ(ectEpochToJulianDate(&epoch, ECT_SCALE_UTC, &jd), ECT_STATUS_OK);
+}
+
+TEST_F(JulianTest, EpochToJulianGnssTimeScalesOutOfRange)
+{
+    ect_julian_date_t jd;
+
+    Epoch epoch = Epoch(44244, 19 * ECT_PS_PER_SECOND - 1);
+    ASSERT_EQ(ectEpochToJulianDate(&epoch, ECT_SCALE_GPST, &jd), ECT_STATUS_OUT_OF_RANGE);
+
+    epoch = Epoch(51412, 19 * ECT_PS_PER_SECOND - 1);
+    ASSERT_EQ(ectEpochToJulianDate(&epoch, ECT_SCALE_GST, &jd), ECT_STATUS_OUT_OF_RANGE);
+
+    epoch = Epoch(53736, 33 * ECT_PS_PER_SECOND - 1);
+    ASSERT_EQ(ectEpochToJulianDate(&epoch, ECT_SCALE_BDT, &jd), ECT_STATUS_OUT_OF_RANGE);
+
+    epoch = Epoch(50082, 21 * ECT_PS_PER_HOUR + 29 * ECT_PS_PER_SECOND - 1);
+    ASSERT_EQ(ectEpochToJulianDate(&epoch, ECT_SCALE_GLOT, &jd), ECT_STATUS_OUT_OF_RANGE);
+}
+
+TEST_F(JulianTest, EpochToJulianUt1Unsupported)
+{
+    ect_julian_date_t jd;
+
+    Epoch epoch = Epoch(44244, 19 * ECT_PS_PER_SECOND - 1);
+    ASSERT_EQ(ectEpochToJulianDate(&epoch, ECT_SCALE_UT1, &jd), ECT_STATUS_UNSUPPORTED_SCALE);
 }
 
 INSTANTIATE_TEST_SUITE_P(
