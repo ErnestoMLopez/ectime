@@ -199,7 +199,7 @@ ectEpochToUt1Calendar(const ect_epoch_t* epoch, const int64_t dut1Ps, ect_calend
 }
 
 ect_status_t
-ectEpochFromUt1JulianDate(const ect_julian_date_t* jd, int64_t dut1Ps, ect_epoch_t* epoch)
+ectEpochFromUt1JulianDate(const ect_julian_date_t* jd, const int64_t dut1Ps, ect_epoch_t* epoch)
 {
     ect_status_t status;
     int32_t ut1Mjd;
@@ -218,7 +218,7 @@ ectEpochFromUt1JulianDate(const ect_julian_date_t* jd, int64_t dut1Ps, ect_epoch
 }
 
 ect_status_t
-ectEpochToUt1JulianDate(const ect_epoch_t* epoch, int64_t dut1Ps, ect_julian_date_t* jd)
+ectEpochToUt1JulianDate(const ect_epoch_t* epoch, const int64_t dut1Ps, ect_julian_date_t* jd)
 {
     ect_status_t status;
     int32_t ut1Mjd;
