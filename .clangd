@@ -1,2 +1,22 @@
+Documentation:
+  CommentFormat: Doxygen
+CompileFlags:
+  Add:
+    - -Wno-empty-translation-unit
+  Remove: 
+    - -fprofile-abs-path
+    - -fcondition-coverage
+
+---
+
+If:
+  PathMatch: .*test_.*\.(cpp|hpp)
 CompileFlags:
   CompilationDatabase: build/test
+Diagnostics:
+  ClangTidy:
+    CheckOptions:
+      readability-identifier-naming.FunctionCase: lower_case
+      readability-identifier-naming.ParameterCase: lower_case
+      readability-identifier-naming.VariableCase: lower_case
+      readability-identifier-naming.MemberCase: lower_case

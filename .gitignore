@@ -2,4 +2,5 @@
 .direnv
 .cache
 build/
+doc/
 compile_commands.json

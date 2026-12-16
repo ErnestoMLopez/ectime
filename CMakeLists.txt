@@ -3,14 +3,16 @@ cmake_minimum_required(VERSION 3.21)
 project(ectime C CXX)
 
 set(LIB_NAME "ectime" CACHE STRING "Library name")
-set(CMAKE_C_STANDARD 17)
+set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
-set(CMAKE_C_EXTENSIONS OFF)
+set(CMAKE_C_EXTENSIONS ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(ENABLE_TESTS "Build Google Test suite" OFF)
 option(ENABLE_SANITIZERS "Sanitize main and tests" OFF)
-set(ENABLE_COVERAGE "Add coverage instrumentation" "ENABLE_TESTS=ON AND NOT ENABLE_SANITIZERS")
+
+include(CMakeDependentOption)
+cmake_dependent_option(ENABLE_COVERAGE "Add coverage instrumentation" ON "ENABLE_TESTS;NOT ENABLE_SANITIZERS" OFF)
 
 if(ENABLE_SANITIZERS)
   set(SANITIZE_FLAGS -fsanitize=address,undefined -fno-omit-frame-pointer)
@@ -28,7 +30,6 @@ if(MOLD_PROGRAM)
     message(STATUS "Using the mold linker")
 endif()
 
-# src/*/*.c only. Top-level src/*.c (main.c) stays out of the library.
 file(GLOB LIB_SOURCES CONFIGURE_DEPENDS src/*.c)
 
 add_library(${LIB_NAME} STATIC ${LIB_SOURCES})
@@ -47,8 +48,10 @@ if(ENABLE_TESTS)
   target_compile_options(${LIB_NAME}_tests PRIVATE
       ${LIB_CFLAGS} ${SANITIZE_FLAGS} -D_FORTIFY_SOURCE=0)
   target_link_options(${LIB_NAME}_tests PRIVATE ${SANITIZE_FLAGS} ${COVERAGE_FLAGS})
-
-  add_test(NAME ${LIB_NAME}_tests COMMAND ${LIB_NAME}_tests)
+  target_precompile_headers(${LIB_NAME}_tests PRIVATE <gtest/gtest.h>)
+  
+  include(GoogleTest)
+  gtest_discover_tests(${LIB_NAME}_tests)
 
   if(ENABLE_COVERAGE)
     find_program(GCOVR_PROGRAM gcovr)

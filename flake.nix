@@ -9,14 +9,28 @@
     {
       devShells.x86_64-linux.default = pkgs.mkShell {
         packages = with pkgs; [
+          pkg-config
           direnv
           gcc
           gnumake
           cmake
           gtest
           gcovr
-          clang-tools
-          bear          
+          llvmPackages_23.clang-tools
+          bear
+          doxygen
+          graphviz
+        ];
+      };
+
+      devShells.x86_64-linux.ci = pkgs.mkShell {
+        packages = with pkgs; [
+          gcc
+          gnumake
+          cmake
+          gtest
+          doxygen
+          graphviz
         ];
       };
     };

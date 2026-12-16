@@ -3,14 +3,15 @@ PREFIX  ?=
 CC      = $(PREFIX)gcc
 AR      = $(PREFIX)ar
 BUILD   := build
-CFLAGS  += -std=gnu89 -Wall -Wextra -Wpedantic -g -Iinclude
+DOC     := doc
+CFLAGS  += -std=c99 -Wall -Wextra -Wpedantic -g -Iinclude
 
 SRCS := $(wildcard src/*.c)
 OBJS := $(SRCS:src/%.c=$(BUILD)/%.o)
 
 .PHONY: all lib run test coverage clean
 
-all: lib
+all: lib test doc
 
 lib: $(BUILD)/lib$(NAME).a
 
@@ -30,10 +31,13 @@ run: $(BUILD)/$(NAME)_main
 $(BUILD)/$(NAME)_main: src/main.c $(OBJS) | $(BUILD)
 	$(CC) $(CFLAGS) $< $(OBJS) -o $@
 
-test:
+test: lib
 	cmake -S . -B $(BUILD)/test -DENABLE_TESTS=ON -DENABLE_SANITIZERS=ON -DCMAKE_BUILD_TYPE=Debug
 	cmake --build $(BUILD)/test
 	ctest --test-dir $(BUILD)/test --output-on-failure
+
+doc:
+	doxygen Doxyfile
 
 coverage:
 	cmake -S . -B $(BUILD)/test -DENABLE_TESTS=ON -DCMAKE_BUILD_TYPE=Debug
@@ -41,5 +45,6 @@ coverage:
 
 clean:
 	rm -rf $(BUILD)
+	rm -rf $(DOC)
 
 -include $(OBJS:.o=.d)
