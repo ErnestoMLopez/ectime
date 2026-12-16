@@ -148,7 +148,6 @@ ectUt1ToTai(const int32_t ut1Mjd, const uint64_t ut1PsOfDay, int64_t dut1Ps, ect
  * [PUBLIC INTERFACE FUNCTIONS DEFINITION]
  * =======================================================================
  */
-#include <stdio.h>
 ect_status_t
 ectEpochFromUt1Calendar(const ect_calendar_t* calendar, const int64_t dut1Ps, ect_epoch_t* epoch)
 {
@@ -170,7 +169,6 @@ ectEpochFromUt1Calendar(const ect_calendar_t* calendar, const int64_t dut1Ps, ec
         return status;
     }
 
-    printf("mjd = %d, ps = %lu", mjd, psOfDay);
     return ectUt1ToTai(mjd, psOfDay, dut1Ps, epoch);
 }
 
