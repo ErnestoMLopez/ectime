@@ -304,3 +304,145 @@ TEST_F(Ut1Test, EpochToUt1CalendarSuccessNegativeLeapSecond)
     ASSERT_EQ(ectEpochToUt1Calendar(&epoch, 0, &calendar), ECT_STATUS_OK);
     EXPECT_EQ(calendar, Calendar(2027, 1, 1, 0, 0, 1, 0));
 }
+
+TEST_F(Ut1Test, EpochFromUt1JulianDateSuccessNominalDay)
+{
+    ect_epoch_t epoch;
+
+    JulianDate jd = JulianDate(2400000.5, 61341.5);
+    ASSERT_EQ(ectEpochFromUt1JulianDate(&jd, 0, &epoch), ECT_STATUS_OK);
+    EXPECT_EQ(epoch, Epoch(61341, 12 * ECT_PS_PER_HOUR + 37 * ECT_PS_PER_SECOND));
+
+    jd = JulianDate(2400000.5, 61341.0);
+    ASSERT_EQ(ectEpochFromUt1JulianDate(&jd, 0, &epoch), ECT_STATUS_OK);
+    EXPECT_EQ(epoch, Epoch(61341, 37 * ECT_PS_PER_SECOND));
+}
+
+
+TEST_F(Ut1Test, EpochFromUt1JulianDateSuccessPositiveLeapSecond)
+{
+    ect_epoch_t epoch;
+    const double tol = ECT_PS_PER_SECOND / 1000.0;
+
+    ASSERT_EQ(ectLeapAdd(61406, 38), ECT_STATUS_OK);
+
+    JulianDate jd = JulianDate(2400000.5, 61405.0);
+    ASSERT_EQ(ectEpochFromUt1JulianDate(&jd, 0, &epoch), ECT_STATUS_OK);
+    EXPECT_EQ(epoch, Epoch(61405, 37 * ECT_PS_PER_SECOND));
+
+    /* At the start of the leap second we need to adjust the DUT1 offset to get consistent results
+     * ond the TAI epoch. Also, we cannot expect equality due to loss of precision at division. */
+    jd = JulianDate(2461405.5, 86398.0 / 86400.0);
+    ASSERT_EQ(ectEpochFromUt1JulianDate(&jd, -ECT_PS_PER_SECOND, &epoch), ECT_STATUS_OK);
+    EXPECT_EQ(epoch.mjd, 61406);
+    EXPECT_NEAR(epoch.psOfDay, 36 * ECT_PS_PER_SECOND, tol);
+
+    jd = JulianDate(2461405.5, 86398.999999 / 86400.0);
+    ASSERT_EQ(ectEpochFromUt1JulianDate(&jd, -ECT_PS_PER_SECOND, &epoch), ECT_STATUS_OK);
+    EXPECT_EQ(epoch.mjd, 61406);
+    EXPECT_NEAR(epoch.psOfDay, 37 * ECT_PS_PER_SECOND - 1, tol);
+
+    jd = JulianDate(2461405.5, 86399.999999 / 86400.0);
+    ASSERT_EQ(ectEpochFromUt1JulianDate(&jd, -ECT_PS_PER_SECOND, &epoch), ECT_STATUS_OK);
+    EXPECT_EQ(epoch.mjd, 61406);
+    EXPECT_NEAR(epoch.psOfDay, 38 * ECT_PS_PER_SECOND - 1, tol);
+
+    /* On the "other" side of the leap second, the DUT1 is already at the new value. */
+    jd = JulianDate(2461405.5, 1.0);
+    ASSERT_EQ(ectEpochFromUt1JulianDate(&jd, 0, &epoch), ECT_STATUS_OK);
+    EXPECT_EQ(epoch, Epoch(61406, 38 * ECT_PS_PER_SECOND));
+}
+
+TEST_F(Ut1Test, EpochFromUt1JulianDateSuccessNegativeLeapSecond)
+{
+    ect_epoch_t epoch;
+    const double tol = ECT_PS_PER_SECOND / 1000.0;
+
+    ASSERT_EQ(ectLeapAdd(61406, 36), ECT_STATUS_OK);
+
+    JulianDate jd = JulianDate(2400000.5, 61405.0);
+    ASSERT_EQ(ectEpochFromUt1JulianDate(&jd, 0, &epoch), ECT_STATUS_OK);
+    EXPECT_EQ(epoch, Epoch(61405, 37 * ECT_PS_PER_SECOND));
+
+    jd = JulianDate(2461405.5, 86398.0 / 86400.0);
+    ASSERT_EQ(ectEpochFromUt1JulianDate(&jd, 0, &epoch), ECT_STATUS_OK);
+    EXPECT_EQ(epoch.mjd, 61406);
+    EXPECT_NEAR(epoch.psOfDay, 35 * ECT_PS_PER_SECOND, tol);
+
+    jd = JulianDate(2461405.5, 86398.999999 / 86400.0);
+    ASSERT_EQ(ectEpochFromUt1JulianDate(&jd, 0, &epoch), ECT_STATUS_OK);
+    EXPECT_EQ(epoch.mjd, 61406);
+    EXPECT_NEAR(epoch.psOfDay, 35 * ECT_PS_PER_SECOND + ECT_PS_PER_SECOND - 1, tol);
+
+    jd = JulianDate(2461405.5, 1.0);
+    ASSERT_EQ(ectEpochFromUt1JulianDate(&jd, 0, &epoch), ECT_STATUS_OK);
+    EXPECT_EQ(epoch, Epoch(61406, 36 * ECT_PS_PER_SECOND));
+}
+
+TEST_F(Ut1Test, EpochToUt1JulianDateSuccessNominalDay)
+{
+    ect_julian_date_t jd;
+
+    Epoch epoch = Epoch(61341, 12 * ECT_PS_PER_HOUR + 37 * ECT_PS_PER_SECOND);
+    ASSERT_EQ(ectEpochToUt1JulianDate(&epoch, 0, &jd), ECT_STATUS_OK);
+    EXPECT_JULIANDATE_EQ(jd, JulianDate(2461341.5, 0.5));
+
+    epoch = Epoch(61341, 37 * ECT_PS_PER_SECOND);
+    ASSERT_EQ(ectEpochToUt1JulianDate(&epoch, 0, &jd), ECT_STATUS_OK);
+    EXPECT_JULIANDATE_EQ(jd, JulianDate(2461341.5, 0.0));
+}
+
+TEST_F(Ut1Test, EpochToUt1JulianDateSuccessPositiveLeapSecond)
+{
+    ect_julian_date_t jd;
+    const double tol = ECT_PS_PER_SECOND / 1000.0;
+
+    ASSERT_EQ(ectLeapAdd(61406, 38), ECT_STATUS_OK);
+
+    Epoch epoch = Epoch(61405, 37 * ECT_PS_PER_SECOND);
+    ASSERT_EQ(ectEpochToUt1JulianDate(&epoch, 0, &jd), ECT_STATUS_OK);
+    EXPECT_JULIANDATE_EQ(jd, JulianDate(2461405.5, 0.0));
+
+    /* At the start of the leap second we need to adjust the DUT1 offset to get consistent results
+     * on the TAI epoch. Also, we cannot expect equality due to loss of precision at division. */
+    epoch = Epoch(61406, 36 * ECT_PS_PER_SECOND);
+    ASSERT_EQ(ectEpochToUt1JulianDate(&epoch, -ECT_PS_PER_SECOND, &jd), ECT_STATUS_OK);
+    EXPECT_JULIANDATE_NEAR(jd, JulianDate(2461405.5, 86398.0 / 86400.0), tol);
+
+    epoch = Epoch(61406, 37 * ECT_PS_PER_SECOND - 1);
+    ASSERT_EQ(ectEpochToUt1JulianDate(&epoch, -ECT_PS_PER_SECOND, &jd), ECT_STATUS_OK);
+    EXPECT_JULIANDATE_NEAR(jd, JulianDate(2461405.5, 86398.999999 / 86400.0), tol);
+
+    epoch = Epoch(61406, 38 * ECT_PS_PER_SECOND - 1);
+    ASSERT_EQ(ectEpochToUt1JulianDate(&epoch, -ECT_PS_PER_SECOND, &jd), ECT_STATUS_OK);
+    EXPECT_JULIANDATE_NEAR(jd, JulianDate(2461405.5, 86399.999999 / 86400.0), tol);
+
+    /* On the "other" side of the leap second, the DUT1 is already at the new value. */
+    epoch = Epoch(61406, 38 * ECT_PS_PER_SECOND);
+    ASSERT_EQ(ectEpochToUt1JulianDate(&epoch, 0, &jd), ECT_STATUS_OK);
+    EXPECT_JULIANDATE_EQ(jd, JulianDate(2461406.5, 0.0));
+}
+
+TEST_F(Ut1Test, EpochToUt1JulianDateSuccessNegativeLeapSecond)
+{
+    ect_julian_date_t jd;
+    const double tol = ECT_PS_PER_SECOND / 1000.0;
+
+    ASSERT_EQ(ectLeapAdd(61406, 36), ECT_STATUS_OK);
+
+    Epoch epoch = Epoch(61405, 37 * ECT_PS_PER_SECOND);
+    ASSERT_EQ(ectEpochToUt1JulianDate(&epoch, 0, &jd), ECT_STATUS_OK);
+    EXPECT_JULIANDATE_EQ(jd, JulianDate(2461405.5, 0.0));
+
+    epoch = Epoch(61406, 35 * ECT_PS_PER_SECOND);
+    ASSERT_EQ(ectEpochToUt1JulianDate(&epoch, 0, &jd), ECT_STATUS_OK);
+    EXPECT_JULIANDATE_NEAR(jd, JulianDate(2461405.5, 86398.0 / 86400.0), tol);
+
+    epoch = Epoch(61406, 36 * ECT_PS_PER_SECOND - 1);
+    ASSERT_EQ(ectEpochToUt1JulianDate(&epoch, 0, &jd), ECT_STATUS_OK);
+    EXPECT_JULIANDATE_NEAR(jd, JulianDate(2461405.5, 86398.999999 / 86400.0), tol);
+
+    epoch = Epoch(61406, 36 * ECT_PS_PER_SECOND);
+    ASSERT_EQ(ectEpochToUt1JulianDate(&epoch, 0, &jd), ECT_STATUS_OK);
+    EXPECT_JULIANDATE_EQ(jd, JulianDate(2461406.5, 0.0));
+}
