@@ -471,8 +471,8 @@ using ::testing::internal::FloatingPoint;
 inline ::testing::AssertionResult AssertEqJulianDate( // NOLINT
         const char* lhs_expr,
         const char* rhs_expr,
-        const JulianDate& lhs,
-        const JulianDate& rhs)
+        const ect_julian_date_t& lhs,
+        const ect_julian_date_t& rhs)
 {
     const FloatingPoint<double> lhs_jd1(lhs.jd1), rhs_jd1(rhs.jd1);
     const FloatingPoint<double> lhs_jd2(lhs.jd2), rhs_jd2(rhs.jd2);
@@ -490,8 +490,8 @@ inline ::testing::AssertionResult AssertNearJulianDate( // NOLINT
         const char* lhs_expr,
         const char* rhs_expr,
         const char* abs_error_expr,
-        const JulianDate& lhs,
-        const JulianDate& rhs,
+        const ect_julian_date_t& lhs,
+        const ect_julian_date_t& rhs,
         double abs_error)
 {
     const FloatingPoint<double> lhs_jd1(lhs.jd1), rhs_jd1(rhs.jd1);
