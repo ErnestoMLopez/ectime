@@ -17,8 +17,20 @@
           gtest
           gcovr
           llvmPackages_23.clang-tools
-          bear          
+          bear
           doxygen
+          graphviz
+        ];
+      };
+
+      devShells.x86_64-linux.ci = pkgs.mkShell {
+        packages = with pkgs; [
+          gcc
+          gnumake
+          cmake
+          gtest
+          doxygen
+          graphviz
         ];
       };
     };
