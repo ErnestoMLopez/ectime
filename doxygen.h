@@ -16,6 +16,10 @@
  *
  * \remarks UIDET SENyT (Sistemas Electrónicos de Navegación y Telecomunicaciones)
  * \remarks Departamento de Electrotecnia, Facultad de Ingeniería, Universidad Nacional de La Plata
+ *
+ * \section coverage_report Coverage report
+ *
+ * <a href="coverage/index.html">View the test coverage report</a>
  */
 
 #endif /* DOXYGEN_H_ */
