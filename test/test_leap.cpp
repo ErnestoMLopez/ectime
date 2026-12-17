@@ -387,6 +387,21 @@ TEST_F(LeapTest, LeapInitNullLockOps)
     test_expect_spy(this->test_lock_spy, 0);
 }
 
+TEST_F(LeapTest, Ut1ConversionUsesSingleLockPeriod)
+{
+    ect_epoch_t epoch;
+
+    ASSERT_EQ(ectLeapInit(&this->test_lock_ops), ECT_STATUS_OK);
+    test_reset_spy(this->test_lock_spy);
+
+    Calendar calendar = Calendar(2026, 10, 28, 23, 59, 59, 0);
+    ASSERT_EQ(
+            ectEpochFromUt1Calendar(&calendar, -(int64_t)ECT_PS_PER_SECOND, &epoch),
+            ECT_STATUS_OK);
+    EXPECT_EQ(epoch, Epoch(61342, 37 * ECT_PS_PER_SECOND));
+    test_expect_spy(this->test_lock_spy, 1);
+}
+
 TEST_F(LeapTest, LeapInitAndReset)
 {
     uint32_t dat;
