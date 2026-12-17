@@ -9,6 +9,7 @@ on:
 permissions:
   contents: read
   actions: write
+  checks: write
   pages: write
   id-token: write
 
@@ -17,8 +18,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build-test-docs:
-    name: Build, test and generate documentation
+  build:
+    name: Build library and tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -45,7 +46,7 @@ jobs:
         run: >
           nix develop .#ci --command cmake -S . -B build
           -DENABLE_TESTS=ON
-          -DENABLE_COVERAGE=OFF
+          -DENABLE_COVERAGE=ON
           -DCMAKE_BUILD_TYPE=Debug
 
       - name: Build library
@@ -54,12 +55,115 @@ jobs:
       - name: Build tests
         run: nix develop .#ci --command cmake --build build --target ectime_tests
 
-      - name: Run tests
-        run: nix develop .#ci --command ctest --test-dir build --output-on-failure
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: build
+          path: build
+          retention-days: 1
+          if-no-files-found: error
 
-      # Everything below only runs when the tests above passed.
+  test:
+    name: Run tests and generate coverage
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@v32
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+
+      - name: Restore Nix store
+        uses: nix-community/cache-nix-action@v7
+        with:
+          primary-key: nix-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}
+          restore-prefixes-first-match: nix-${{ runner.os }}-
+          save: false
+          purge: false
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v8
+        with:
+          name: build
+          path: build
+
+      - name: Run tests
+        run: |
+          chmod +x build/ectime_tests
+          nix develop .#ci --command \
+            ctest --test-dir build --output-on-failure \
+            --output-junit "$GITHUB_WORKSPACE/build/test-results.xml"
+
+      - name: Report test results
+        if: ${{ !cancelled() }}
+        uses: dorny/test-reporter@v3
+        with:
+          name: GTest results
+          path: build/test-results.xml
+          reporter: java-junit
+
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: build/test-results.xml
+          retention-days: 1
+          if-no-files-found: ignore
+
+      - name: Generate coverage report
+        run: |
+          mkdir -p build/coverage
+          nix develop .#ci --command bash -c \
+            'cd build && gcovr -r .. --html --html-nested -o coverage/index.html'
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-report
+          path: build/coverage
+          retention-days: 1
+          if-no-files-found: error
+
+  docs:
+    name: Build documentation site
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@v32
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+
+      - name: Restore Nix store
+        uses: nix-community/cache-nix-action@v7
+        with:
+          primary-key: nix-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}
+          restore-prefixes-first-match: nix-${{ runner.os }}-
+          save: false
+          purge: false
+
       - name: Build documentation
         run: nix develop .#ci --command doxygen Doxyfile
+
+      - name: Assemble Pages site
+        run: |
+          mkdir -p _site
+          cp -R doc/html/. _site/
+
+      - name: Download coverage report
+        uses: actions/download-artifact@v8
+        with:
+          name: coverage-report
+          path: _site/coverage
 
       - name: Setup Pages
         uses: actions/configure-pages@v6
@@ -67,11 +171,11 @@ jobs:
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          path: doc/html
+          path: _site
 
   deploy:
     name: Deploy documentation
-    needs: build-test-docs
+    needs: docs
     if: github.ref == 'refs/heads/ci-github'
     runs-on: ubuntu-latest
     environment:
