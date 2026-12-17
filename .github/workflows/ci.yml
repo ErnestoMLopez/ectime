@@ -3,7 +3,7 @@ name: CI
 on:
   push:
     branches:
-      - master
+      - ci-github
   workflow_dispatch:
 
 permissions:
@@ -72,7 +72,7 @@ jobs:
   deploy:
     name: Deploy documentation
     needs: build-test-docs
-    if: github.ref == 'refs/heads/master'
+    if: github.ref == 'refs/heads/ci-github'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
