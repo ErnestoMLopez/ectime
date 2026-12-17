@@ -105,6 +105,7 @@ jobs:
           name: GTest results
           path: build/test-results.xml
           reporter: java-junit
+          use-actions-summary: false
 
       - name: Upload test results
         if: ${{ !cancelled() }}
