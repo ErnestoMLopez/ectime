@@ -1,6 +1,6 @@
 /**
  * @file ectime.h
- * @brief Public interface for the ectime library.
+ * @brief Public interface of the ectime library.
  *
  * @author Ernesto M. López (ernesto.lopez@ing.unlp.edu.ar)
  * @date 2026-11-18
@@ -51,10 +51,10 @@ extern "C" {
 /** Picoseconds in one nominal day. */
 #define ECT_PS_PER_DAY (ECT_PS_PER_SECOND * ECT_SECONDS_PER_DAY)
 
-/** Picoseconds in one weeek. */
+/** Picoseconds in one week. */
 #define ECT_PS_PER_WEEK (7ULL * ECT_PS_PER_DAY)
 
-/** Maximum number of entries held by the global leap-second table. */
+/** Maximum number of entries in the global leap-second table. */
 #define ECT_LEAP_MAX_ENTRIES 32
 
 
@@ -64,23 +64,23 @@ extern "C" {
  */
 
 /**
- * @brief Result codes of public interfaces.
+ * @brief Result codes of the public interface.
  */
 typedef enum ect_status {
-    ECT_STATUS_OK = 0,            ///< Operation completed successfully.
-    ECT_STATUS_NULL_ARGUMENT,     ///< A required pointer was NULL.
+    ECT_STATUS_OK = 0,            ///< The operation completed successfully.
+    ECT_STATUS_NULL_ARGUMENT,     ///< A required pointer is NULL.
     ECT_STATUS_INVALID_ARGUMENT,  ///< An argument has an invalid value.
-    ECT_STATUS_INVALID_CALENDAR,  ///< Calendar fields are not a valid date/time.
-    ECT_STATUS_OUT_OF_RANGE,      ///< A value is outside its representable range.
+    ECT_STATUS_INVALID_CALENDAR,  ///< The calendar fields do not give a valid date and time.
+    ECT_STATUS_OUT_OF_RANGE,      ///< A value is outside its permitted range.
     ECT_STATUS_OVERFLOW,          ///< An integer operation overflowed.
-    ECT_STATUS_UNSUPPORTED_SCALE  ///< The requested time scale is not supported.
+    ECT_STATUS_UNSUPPORTED_SCALE  ///< The time scale is not supported.
 } ect_status_t;
 
 /**
- * @brief Identifiers for the supported time scales.
+ * @brief Identifiers of the supported time scales.
  *
- * @details Timescales identifiers in ectime are used to express in which scale are expressed the
- * input/output fields needed to construct/deconstruct an unambiguous time instant or epoch.
+ * @details A time scale identifier tells how to interpret the input or output fields that give a
+ * time instant or epoch.
  */
 typedef enum ect_time_scale {
     ECT_SCALE_TAI,   ///< International Atomic Time.
@@ -94,11 +94,12 @@ typedef enum ect_time_scale {
 } ect_time_scale_t;
 
 /**
- * @brief Time instant in TAI scale with one-picosecond resolution.
+ * @brief Time instant in the TAI scale with 1 ps resolution.
  *
- * @details An epoch is used to represent an unambiguous time instant. The MJD is the TAI Modified
- * Julian Day, with MJD 0 at 1858-11-17 00:00:00 TAI, and psOfDay is always normalized to [0,
- * ECT_PS_PER_DAY). If not (by manual creation), use ::ectEpochNormalize.
+ * @details An epoch represents one unambiguous time instant. mjd is the TAI Modified Julian Day.
+ * MJD 0 is 1858-11-17 00:00:00 TAI. psOfDay is the number of picoseconds since 00:00 TAI and is
+ * always normalized to [0, ECT_PS_PER_DAY). If you set the fields directly, call
+ * ::ectEpochNormalize.
  */
 typedef struct ect_epoch {
     int32_t mjd;       ///< TAI Modified Julian Day.
@@ -106,44 +107,43 @@ typedef struct ect_epoch {
 } ect_epoch_t;
 
 /**
- * @brief Signed duration with one-picosecond resolution.
+ * @brief Signed duration with 1 ps resolution.
  *
- * @details A duration represent a time interval and can be used to perform arithmetic operations
- * over an epoch. The normalized representation uses a floor day count: psOfDay is always normalized
- * to [0, ECT_PS_PER_DAY), so -1 ps is represented as {-1, ECT_PS_PER_DAY - 1}.
+ * @details A duration is a time interval. You can add it to an epoch or subtract it from an epoch.
+ * The normalized form uses a floor day count. psOfDay is always in [0, ECT_PS_PER_DAY). Thus, -1 ps
+ * is {-1, ECT_PS_PER_DAY - 1}.
  */
 typedef struct ect_duration {
     int32_t days;      ///< Signed day count.
-    uint64_t psOfDay;  ///< Picoseconds since the start of the day.
+    uint64_t psOfDay;  ///< Picoseconds from the start of the day.
 } ect_duration_t;
 
 /**
  * @brief Civil Gregorian calendar date and time.
  *
- * @details A calendar can be used to represent a time instant in any time scale, i.e. a calendar
- * must always be interpreted accordingly to a user-known time scale. The year field is restricted
- * in range to allow for 32-bits optimized algorithms. The second field may be 60 in order to
- * represent a UTC leap second. Validation of each field is performed implicitly at the creation of
- * an epoch from a calendar in a given time scale.
+ * @details A calendar gives a date and time in any time scale. The caller must know the time scale
+ * of the calendar. The year range permits optimized 32-bit algorithms. second can be 60 for a UTC
+ * or GLOT leap second. The library validates each field when it creates an epoch from a calendar in
+ * a given time scale.
  */
 typedef struct ect_calendar {
-    int32_t year;         ///< Proleptic Gregorian year in range [1, 9999].
+    int32_t year;         ///< Proleptic Gregorian year in [1, 9999].
     uint8_t month;        ///< Month in [1, 12].
-    uint8_t day;          ///< Day of month in [1, 28/29/30/31].
+    uint8_t day;          ///< Day of month in [1, 31].
     uint8_t hour;         ///< Hour in [0, 23].
     uint8_t minute;       ///< Minute in [0, 59].
-    uint8_t second;       ///< Second in [0, 59/60].
-    uint64_t psOfSecond;  ///< Picoseconds within the second.
+    uint8_t second;       ///< Second in [0, 59], or 60 for a leap second.
+    uint64_t psOfSecond;  ///< Picoseconds in the second, in [0, ECT_PS_PER_SECOND).
 } ect_calendar_t;
 
 /**
  * @brief Two-part Julian Date.
  *
- * @details This is a lossy time instant representation in any time scale, compatible with the SOFA
- * routines. A Julian Date must be always be interpreted accordingly to a user-known time scale.
- * Part jd1 is 2400000.5 + MJD while part jd2 is the fraction of the scale day, giving a resolution
- * on the order of 10 ps. For UTC and GLOT, jd2 is a quasi-JD fraction whose denominator is the
- * actual day length: 86399, 86400 or 86401 SI seconds depending on the leap-second step in effect.
+ * @details This type gives a time instant in any time scale and is compatible with the SOFA
+ * routines. This type is lossy with respect to an epoch. The caller must know the time scale of the
+ * Julian Date. jd1 is 2400000.5 + MJD. jd2 is the fraction of the scale day. The resolution is
+ * about 10 ps. For UTC and GLOT, jd2 uses the actual day length as its denominator. The day length
+ * is 86399 s, 86400 s or 86401 s, and depends on the leap-second step in effect.
  */
 typedef struct ect_julian_date {
     double jd1;  ///< Day part, 2400000.5 + MJD.
@@ -153,69 +153,72 @@ typedef struct ect_julian_date {
 /**
  * @brief Unambiguous GNSS time.
  *
- * @details This is an absolute representation of a time instant in a GNSS time scale, expressed in
- * the GNSS natural units. For ECT_SCALE_GPST, ECT_SCALE_GST and ECT_SCALE_BDT, epoch is the full
- * week count since the scale reference epoch and psOfEpoch normalized to [0, ECT_PS_PER_WEEK). For
- * ECT_SCALE_GLOT, epoch is the full GLONASS day count since 1996-01-01 starting at 0 (notice that
- * it is not directly the GLONASS day NT/NA in [1, 1461]), and psOfEpoch is the elapsed time within
- * that GLOT day. GLOT days may contain a positive leap second or omit one after a negative step, so
- * psOfEpoch is validated against the actual day length (86399 s, 86400 s or 86401 s).
+ * @details This type gives an absolute time instant in a GNSS time scale. It uses the natural
+ * units of that scale.
  *
- * @warning This data type shall always hold an unambiguous GNSS time. To handle epochs in they
- * modulo form see the constructor-like functions. Note also that the GLONASS time scale origin is
- * 1996-01-01 00:00:00 UTC+3, i.e. 1995-12-31 21:00:00 UTC, so a GLONASS time will always be shifted
- * 3 hours from the rest of the timescales. For interoperability, the user is adviced to convert to
- * a TAI epoch and operate unambiguously with it.
+ * For ECT_SCALE_GPST, ECT_SCALE_GST and ECT_SCALE_BDT, epoch is the full week count from the scale
+ * reference epoch. psOfEpoch is in [0, ECT_PS_PER_WEEK).
+ *
+ * For ECT_SCALE_GLOT, epoch is the full GLONASS day count from 1996-01-01. The first day is 0. This
+ * value is not the GLONASS day NT/NA in [1, 1461]. psOfEpoch is the elapsed time in that GLOT day.
+ * Correct the encoded civil time of day for a leap second before you convert it to elapsed time. A
+ * GLOT day can contain a positive leap second or can omit one after a negative step. The library
+ * validates psOfEpoch against the actual day length: 86399 s, 86400 s or 86401 s.
+ *
+ * @warning This type must always contain an unambiguous GNSS time. To use a modulo epoch, use the
+ * constructor functions. The GLONASS time scale origin is 1996-01-01 00:00:00 UTC+3. This is
+ * 1995-12-31 21:00:00 UTC. Thus, the GLONASS time fields are always 3 h ahead of UTC. For
+ * interoperability, convert to a TAI epoch and use the TAI epoch.
  *
  * @see ::ectGnssTimeFromEncodedWithRollovers ::ectGnssTimeFromEncodedBounded ::ectEpochFromGnssTime
  */
 typedef struct ect_gnss_time {
     ect_time_scale_t scale;  ///< GNSS time scale.
     uint32_t epoch;          ///< Full week, or full GLOT day.
-    uint64_t psOfEpoch;      ///< Picoseconds within the week or GLOT day.
+    uint64_t psOfEpoch;      ///< Elapsed picoseconds in the week or GLOT day.
 } ect_gnss_time_t;
 
 /**
- * @brief Rollover state used to resolve encoded GNSS epochs.
+ * @brief Rollover state for encoded GNSS epochs.
  *
- * @details Fields gpst, gst and bdt are the number of completed week rollovers for each GNSS system
- * time. Field glot is the absolute GLONASS four-year interval number (field N4 of its almanac),
- * starting at 1 for 1996-01-01.
+ * @details gpst, gst and bdt are the counts of completed week rollovers for each GNSS system time.
+ * glot is the absolute GLONASS four-year interval number (field N4 of the almanac). It starts at 1
+ * for 1996-01-01.
  *
- * The user is responsible to create and mantain an instance of this structure if constructing a
- * GNSS time from an ambiguous format is needed. It can be derived from an absolute TAI epoch, or
- * initialize it directly with default values, tipically dependant of the current era at compile
- * time.
+ * The user must create and keep an instance of this structure to construct a GNSS time from an
+ * ambiguous format. The user can derive it from an absolute TAI epoch or set default values for the
+ * current era at compile time.
  *
  * @see ::ectGnssRolloversFromReference
  */
 typedef struct ect_gnss_rollover {
-    uint32_t gpst;  ///< GPS 1024-week rollovers.
-    uint32_t gst;   ///< Galileo 4096-week rollovers.
-    uint32_t bdt;   ///< BeiDou 8192-week rollovers.
+    uint32_t gpst;  ///< Number of completed GPS 1024-week rollovers.
+    uint32_t gst;   ///< Number of completed Galileo 4096-week rollovers.
+    uint32_t bdt;   ///< Number of completed BeiDou 8192-week rollovers.
     uint32_t glot;  ///< GLONASS four-year interval N4, starting at 1.
 } ect_gnss_rollover_t;
 
 /**
  * @brief Platform lock hooks for the internal global leap-second table.
  *
- * @details The internal leap seconds table can be modified by adding entries or resetting it to the
- * default table. To make its lookup thread-safe, the user can define hooks for locking/unlocking
- * mechanisms available in its platform. The library calls lock() before and unlock() after every
- * access to the leap-second table. Argument user is passed unchanged to both hooks and may be NULL
- * when the hooks do not need context, for example when they use a file-scope mutex. Locking is
- * internally applied around a whole conversion, so a conversion that performs several lookups will
- * not observe a table update between them.
+ * @details The library can add entries to the internal leap-second table and can reset the table to
+ * the default entries. The user can define lock and unlock hooks to make table access thread-safe.
+ * The library calls lock() before it reads or updates the table and calls unlock() after it. The
+ * user argument goes to both hooks unchanged. It can be NULL if the hooks do not need a context,
+ * for example when they use a file-scope mutex.
  *
- * @warning The lock mechanism shall not be used outside ectime after its hooks are setted, to
- * prevent nested locking. Not every conversion makes use of the lock, but as a general rule the API
- * is should not be used from interrupt service routines, to avoid potential conflicts. The lock
- * operations are expected to block; lock failure is not reported.
+ * A conversion holds the lock for all of its table lookups. Thus, the table cannot change between
+ * lookups in one conversion.
+ *
+ * @warning Do not call the lock hooks directly after you install them. This rule prevents nested
+ * locks. Not all conversions use the leap-second table, so not all conversions take the lock. Do
+ * not use the API from interrupt service routines. The lock operations can block. The library
+ * does not report a lock failure.
  */
 typedef struct ect_leap_lock_ops {
     void (*lock)(void* user);    ///< Acquire the leap-table lock.
     void (*unlock)(void* user);  ///< Release the leap-table lock.
-    void* user;                  ///< Opaque context passed to both hooks (if needed).
+    void* user;                  ///< Opaque context passed to both hooks, if needed.
 } ect_leap_lock_ops_t;
 
 
@@ -232,57 +235,58 @@ typedef struct ect_leap_lock_ops {
  */
 
 /**
- * @brief Determine if the given time scale presents leap seconds.
+ * @brief Tell if a time scale has leap seconds.
+ *
+ * @details ECT_SCALE_UTC and ECT_SCALE_GLOT have leap seconds. All other values do not.
  *
  * @param scale Time scale identifier
- * @return 1 if timescale applies leap seconds, 0 otherwise
+ * @return 1 if the time scale has leap seconds, 0 otherwise
  */
 int ectIsLeapSecondsScale(const ect_time_scale_t scale);
 
 /**
- * @brief Determine if year is a proleptic Gregorian leap year.
+ * @brief Tell if a year is a leap year in the proleptic Gregorian calendar.
  *
  * @param year Gregorian year
- * @return 1 if timescale applies leap seconds, 0 otherwise
+ * @return 1 if year is a leap year, 0 otherwise
  */
 int ectIsLeapYear(const int32_t year);
 
 /**
- * @brief Number of days in a month.
+ * @brief Return the number of days in a month.
  *
  * @param year Gregorian year
- * @param month Month number in range [1; 12]
- * @return Days in month in range [28; 31] if month is valid, 0 otherwise
+ * @param month Month number in the range [1, 12]
+ * @return Number of days in the month, in [28, 31], or 0 if month is not valid
  */
 uint8_t ectDaysInMonth(const int32_t year, const uint8_t month);
 
 /**
- * @brief Calculate the day of year number.
+ * @brief Return the day number in a year.
  *
  * @param year Gregorian year
- * @param month Month number, in range [1; 12]
- * @param day Day of month, in range [1; 28-31]
- * @return Day of year, in range [1; 365-366], or 0 if any argument is out of the expected range
+ * @param month Month number in the range [1, 12]
+ * @param day Day of month in the range [1, 31]
+ * @return Day of year in [1, 366], or 0 if month or day is outside its valid range
  */
 uint16_t ectDayOfYear(const int32_t year, const uint8_t month, const uint8_t day);
 
 /**
  * @brief Initialize the leap-second table and install optional lock hooks.
  *
- * @details This function restores the built-in table and copies lockOps into internal storage. Pass
- * NULL, or a structure with both hooks NULL, to run without synchronization, which is only safe for
- * a single-threaded application. Mixed hooks are rejected and the current hooks and table are left
- * unchanged.
+ * @details This function restores the built-in table and copies lockOps into internal storage. To
+ * run without synchronization, pass NULL or a structure with both hooks NULL. Use this mode only in
+ * a single-threaded application. The function rejects a structure with only one hook. In that
+ * case, the current hooks and table do not change.
  *
- * @warning The user context and the lock object it references must remain valid while the hooks are
- * installed. The platform lock must already be initialized when this function is called. Call
- * ectLeapInit() once, before any other thread uses the library; changing hooks afterwards is not
- * supported.
+ * @warning The user context and the lock object that it refers to must stay valid while the hooks
+ * are installed. The platform lock must be initialized before this call. Call ectLeapInit() one
+ * time, before any other thread uses the library. Do not change the hooks after this call.
  *
- * @param lockOps Pointer to the structure with the lock/unlock hooks, can be NULL if
+ * @param lockOps Pointer to the structure with the lock and unlock hooks. Can be NULL if
  * synchronization is not needed.
- * @retval ECT_STATUS_INVALID_ARGUMENT if lockOps is not NULL and either lockOps->lock or
- * lockOps->unlock are NULL
+ * @retval ECT_STATUS_INVALID_ARGUMENT if lockOps is not NULL and only one of lockOps->lock and
+ * lockOps->unlock is NULL
  * @retval ECT_STATUS_OK otherwise
  */
 ect_status_t ectLeapInit(const ect_leap_lock_ops_t* lockOps);
@@ -290,52 +294,54 @@ ect_status_t ectLeapInit(const ect_leap_lock_ops_t* lockOps);
 /**
  * @brief Restore the built-in leap-second table.
  *
- * @details The defaults cover every IERS leap second from 1972-01-01 through 2017-01-01. Entries
- * added with ectLeapAdd() are discarded. The operation is protected by the lock hooks installed
- * with ectLeapInit().
+ * @details The default entries contain the IERS leap-second table from 1972-01-01 through
+ * 2017-01-01. The function discards entries that ectLeapAdd() added. The lock hooks installed by
+ * ectLeapInit() protect the operation.
  */
 void ectLeapReset(void);
 
 /**
- * @brief Append a leap-second entry.
+ * @brief Append an entry to the leap-second table.
  *
- * @details dat is Delta Atomic Time (TAI - UTC) in seconds. The new MJD must be later than the last
- * entry and dat must differ from the previous value by exactly one second. A +1 step inserts a leap
- * second (86401-second UTC day); a -1 step removes one (86399-second UTC day). Delta Atomic Time
- * must remain positive. Entries must be added in chronological order.
+ * @details dat is Delta Atomic Time (TAI - UTC) in seconds. Keep Delta Atomic Time positive. The
+ * function does not check this condition. The new MJD must be later than the MJD of the last
+ * entry. dat must differ from the previous value by exactly 1 s. A +1 step adds a leap second to
+ * the UTC day before the entry. That day has 86401 s. A -1 step removes 1 s from that day. That
+ * day has 86399 s. Add entries in time order.
  *
- * The operation is protected by the lock hooks installed with ectLeapInit(). Applications must not
- * add their own leap-table lock around this call.
+ * The lock hooks installed by ectLeapInit() protect the operation. Do not add your own leap-table
+ * lock around this call.
  *
- * @param mjd UTC Modified Julian Day of the leap second entry to add
- * @param dat Delta Atomic Time [s] of the leap second entry to add
- * @retval ECT_STATUS_OUT_OF_RANGE if the table size limit was reached
- * @retval ECT_STATUS_INVALID_ARGUMENT if the incoming leap second is not +-1
- * @retval ECT_STATUS_INVALID_ARGUMENT if the incoming leap second instant is earlier than the last
- * leap second entry
+ * @param mjd UTC Modified Julian Day of the new entry
+ * @param dat Delta Atomic Time [s] of the new entry
+ * @retval ECT_STATUS_OUT_OF_RANGE if the table is full
+ * @retval ECT_STATUS_INVALID_ARGUMENT if one of the following conditions is true:
+ * - The DAT step is not +1 or -1.
+ * - The new MJD is not later than the last entry.
  * @retval ECT_STATUS_OK otherwise
  */
 ect_status_t ectLeapAdd(const int32_t mjd, const uint32_t dat);
 
 /**
- * @brief Look up Delta Atomic Time and the UTC day length.
+ * @brief Look-up Delta Atomic Time and the UTC day length.
  *
- * @details This function perform the table lookup of the TAI-UTC offset and, if needed, the length
- * of the UTC day starting at utcMjd in seconds: 86399, 86400 or 86401. This is a read-only query
- * over the same table used by the time-scale conversions. UTC before 1972-01-01 is outside the
- * supported range and returns ECT_STATUS_OUT_OF_RANGE.
+ * @details This function reads the TAI - UTC offset from the table. If lod is not NULL, it also
+ * gives the length of the UTC day that starts at utcMjd: 86399 s, 86400 s or 86401 s. This is a
+ * read-only query over the same table that the time-scale conversions use. UTC before 1972-01-01 is
+ * outside the supported range and causes ECT_STATUS_OUT_OF_RANGE.
  *
- * Unlike dat, lod is always updated: outside the table range the day is reported as a nominal
- * 86400-second day with no leap second. On failure dat is left untouched, so callers that need
- * Delta Atomic Time must require ECT_STATUS_OK while callers that only need the day length may use
- * lod regardless of the returned status.
+ * The function writes dat when the lookup succeeds. If lod is not NULL, the function also writes
+ * the day length. The lookup fails if the UTC MJD is before the first table entry. In that case,
+ * the function does not change dat and sets lod to 86400 when lod is not NULL. If dat is NULL, the
+ * function returns ECT_STATUS_NULL_ARGUMENT and does not change lod. Use dat only when the return
+ * status is ECT_STATUS_OK.
  *
- * The lookup is protected by the lock hooks installed with ectLeapInit(). Applications must not add
- * their own leap-table lock around this call.
+ * The lock hooks installed by ectLeapInit() protect the lookup. Do not add your own leap-table lock
+ * around this call.
  *
- * @param[in] utcMjd UTC Modified Julian Day for lookup
+ * @param[in] utcMjd UTC Modified Julian Day for the lookup
  * @param[out] dat Pointer to store the Delta Atomic Time [s]
- * @param[out] lod Pointer to store the Lenght of Day [s], can be NULL if not needed
+ * @param[out] lod Pointer to store the length of day [s]. Can be NULL.
  * @retval ECT_STATUS_NULL_ARGUMENT if dat is NULL
  * @retval ECT_STATUS_OUT_OF_RANGE if the UTC MJD is before the first recorded leap second
  * @retval ECT_STATUS_OK otherwise
@@ -343,33 +349,35 @@ ect_status_t ectLeapAdd(const int32_t mjd, const uint32_t dat);
 ect_status_t ectLeapGetDeltaAtomicTime(const int32_t utcMjd, uint32_t* dat, uint32_t* lod);
 
 /**
- * @brief Construct a duration from a signed amount of picoseconds.
+ * @brief Construct a normalized duration from a signed number of picoseconds.
  *
- * @param ps Picoseconds count (signed amount)
- * @return Normalized duration structure with psOfDay in [0, ECT_PS_PER_DAY).
+ * @param ps Picosecond count (signed)
+ * @return Normalized duration with psOfDay in [0, ECT_PS_PER_DAY)
  */
 ect_duration_t ectDurationFromPs(const int64_t ps);
 
 /**
- * @brief Construct a duration from a signed amount of days and a signed amount of picoseconds.
+ * @brief Construct a normalized duration from days and picoseconds.
  *
- * @param[in] days Days count (signed)
- * @param[in] psOfDay Picoseconds count (signed)
- * @param[out] duration Pointer to store the resulting normalized duration.
+ * @details The function adds each complete day in psOfDay to days. The result is always normalized.
+ *
+ * @param[in] days Day count (signed)
+ * @param[in] psOfDay Picosecond count (signed)
+ * @param[out] duration Pointer to store the normalized duration
  * @retval ECT_STATUS_NULL_ARGUMENT if duration is NULL
- * @retval ECT_STATUS_OVERFLOW if the resulting duration exceeds the days field width
+ * @retval ECT_STATUS_OVERFLOW if the result is outside the days field range
  * @retval ECT_STATUS_OK otherwise
  */
 ect_status_t
 ectDurationFromParts(const int32_t days, const int64_t psOfDay, ect_duration_t* duration);
 
 /**
- * @brief Decompose a duration in its days and psOfDays field, validating if it is normalized.
+ * @brief Split a duration into its days and psOfDay fields and validate its normalization.
  *
- * @param[in] duration Pointer to the duration to decompose
+ * @param[in] duration Pointer to the duration to split
  * @param[out] days Pointer to store the days field
  * @param[out] psOfDay Pointer to store the psOfDay field
- * @retval ECT_STATUS_NULL_ARGUMENT if duration, days or psOfDay are NULL
+ * @retval ECT_STATUS_NULL_ARGUMENT if duration, days or psOfDay is NULL
  * @retval ECT_STATUS_OUT_OF_RANGE if psOfDay is not lower than ECT_PS_PER_DAY
  * @retval ECT_STATUS_OK otherwise
  */
@@ -378,29 +386,28 @@ ect_status_t ectDurationToParts(const ect_duration_t* duration, int32_t* days, u
 /**
  * @brief Convert a duration to signed seconds as a double.
  *
- * @details The result is the exact duration rounded to the nearest double. The picosecond field is
- * split before conversion, so precision is kept for durations close to a day boundary. However, a
- * double mantissa still cannot hold 1 ps over long spans: the absolute error is half an ulp, about
- * 1 ps at 9000 s of magnitude (2.5 h). Use ectDurationToParts() when an exact value is required.
+ * @details The result is the duration rounded to the nearest double. The function splits the
+ * picosecond field before the conversion. Thus, it keeps precision near a day boundary. A double
+ * cannot hold 1 ps over long spans. The absolute error is half an ulp, about 1 ps for a value of
+ * about 9000 s (2.5 h). Use ectDurationToParts() when you need an exact value.
  *
  * @param[in] duration Pointer to the duration to convert
- * @param[out] seconds Pointer to store the fractional amount of seconds
- * @retval ECT_STATUS_NULL_ARGUMENT if duration or seconds are NULL
+ * @param[out] seconds Pointer to store the signed number of seconds
+ * @retval ECT_STATUS_NULL_ARGUMENT if duration or seconds is NULL
  * @retval ECT_STATUS_OUT_OF_RANGE if psOfDay is not lower than ECT_PS_PER_DAY
  * @retval ECT_STATUS_OK otherwise
  */
 ect_status_t ectDurationToSeconds(const ect_duration_t* duration, double* seconds);
 
 /**
- * @brief Normalize a duration structure.
+ * @brief Normalize a duration.
  *
- * @details This ensures that the psOfDay field is in range [0, ECT_PS_PER_DAY). Note that this
- * funtion is only needed when performing manual operations over duration data types. Durations
- * outputs of library calls are always normalized.
+ * @details This function changes psOfDay to the range [0, ECT_PS_PER_DAY). You need this function
+ * only after manual operations on a duration. The library always returns normalized durations.
  *
  * @param[in,out] duration Pointer to the duration to normalize
  * @retval ECT_STATUS_NULL_ARGUMENT if duration is NULL
- * @retval ECT_STATUS_OVERFLOW if the resulting normalized duration exceeds the days field width
+ * @retval ECT_STATUS_OVERFLOW if the result is outside the days field range
  * @retval ECT_STATUS_OK otherwise
  */
 ect_status_t ectDurationNormalize(ect_duration_t* duration);
@@ -410,10 +417,10 @@ ect_status_t ectDurationNormalize(ect_duration_t* duration);
  *
  * @param[in] a Pointer to the first duration
  * @param[in] b Pointer to the second duration
- * @param[out] result Pointer to store the resulting duration
- * @retval ECT_STATUS_NULL_ARGUMENT if a, b or result are NULL
- * @retval ECT_STATUS_OUT_OF_RANGE if a or b are not normalized
- * @retval ECT_STATUS_OVERFLOW if the resulting duration exceeds the days field width
+ * @param[out] result Pointer to store the result
+ * @retval ECT_STATUS_NULL_ARGUMENT if a, b or result is NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if a or b is not normalized
+ * @retval ECT_STATUS_OVERFLOW if the result is outside the days field range
  * @retval ECT_STATUS_OK otherwise
  */
 ect_status_t
@@ -424,23 +431,23 @@ ectDurationAdd(const ect_duration_t* a, const ect_duration_t* b, ect_duration_t*
  *
  * @param[in] a Pointer to the first duration
  * @param[in] b Pointer to the second duration
- * @param[out] result Pointer to store the resulting duration
- * @retval ECT_STATUS_NULL_ARGUMENT if a, b or result are NULL
- * @retval ECT_STATUS_OUT_OF_RANGE if a or b are not normalized
- * @retval ECT_STATUS_OVERFLOW if the resulting duration exceeds the days field width
+ * @param[out] result Pointer to store the result
+ * @retval ECT_STATUS_NULL_ARGUMENT if a, b or result is NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if a or b is not normalized
+ * @retval ECT_STATUS_OVERFLOW if the result is outside the days field range
  * @retval ECT_STATUS_OK otherwise
  */
 ect_status_t
 ectDurationSub(const ect_duration_t* a, const ect_duration_t* b, ect_duration_t* result);
 
 /**
- * @brief Negate a duration: r = -d
+ * @brief Negate a duration: r = -d.
  *
  * @param[in] duration Pointer to the duration to negate
- * @param[out] result Pointer to store the resulting duration
- * @retval ECT_STATUS_NULL_ARGUMENT if duration or result are NULL
+ * @param[out] result Pointer to store the result
+ * @retval ECT_STATUS_NULL_ARGUMENT if duration or result is NULL
  * @retval ECT_STATUS_OUT_OF_RANGE if duration is not normalized
- * @retval ECT_STATUS_OVERFLOW if the resulting duration exceeds the days field width
+ * @retval ECT_STATUS_OVERFLOW if the result is outside the days field range
  * @retval ECT_STATUS_OK otherwise
  */
 ect_status_t ectDurationNeg(const ect_duration_t* duration, ect_duration_t* result);
@@ -450,10 +457,10 @@ ect_status_t ectDurationNeg(const ect_duration_t* duration, ect_duration_t* resu
  *
  * @param[in] a Pointer to the first duration
  * @param[in] b Pointer to the second duration
- * @param[out] result Pointer to store the comparation result: -1, 0 or 1 when a is less than, equal
- * to or greater than b. *
- * @retval ECT_STATUS_NULL_ARGUMENT if a, b or result are NULL
- * @retval ECT_STATUS_OUT_OF_RANGE if a or b are not normalized
+ * @param[out] result Pointer to store the comparison result: -1, 0 or 1 when a is less than, equal
+ * to or greater than b
+ * @retval ECT_STATUS_NULL_ARGUMENT if a, b or result is NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if a or b is not normalized
  * @retval ECT_STATUS_OK otherwise
  */
 ect_status_t ectDurationComp(const ect_duration_t* a, const ect_duration_t* b, int* result);
@@ -462,29 +469,31 @@ ect_status_t ectDurationComp(const ect_duration_t* a, const ect_duration_t* b, i
 /**
  * @brief Construct an epoch from an MJD day and picoseconds of day in a time scale.
  *
- * @details The resulting epoch is always an absolute TAI instant. The input must be canonical for
- * the given time scale: psOfDay addresses an instant inside the day (the valid range depends on the
- * time scale and if its a leap second day) and is never normalized:
+ * @details The result is always an absolute TAI instant. The input must be canonical for the time
+ * scale. psOfDay must give an instant in the day. The valid range depends on the time scale and on
+ * a leap second. The function validates psOfDay and does not normalize it.
+ *
  * - ECT_SCALE_TAI and ECT_SCALE_TT accept psOfDay in [0, ECT_PS_PER_DAY).
- * - ECT_SCALE_GPST, ECT_SCALE_GST and ECT_SCALE_BDT accept psOfDay in [0, ECT_PS_PER_DAY) and
- *   reject dates before their scale origin (MJD 44244, 51412 and 53736, respectively).
- * - ECT_SCALE_UTC and ECT_SCALE_GLOT accept psOfDay in the range of the day length in effect. GLOT
- *   also rejects dates before its scale origin (MJD 50083).
- * - ECT_SCALE_UT1 depends on an observed dUT1 so is not supported in this interface.
+ * - ECT_SCALE_GPST, ECT_SCALE_GST and ECT_SCALE_BDT accept psOfDay in [0, ECT_PS_PER_DAY). They
+ *   reject a date before the scale origin (MJD 44244, 51412 and 53736).
+ * - ECT_SCALE_UTC and ECT_SCALE_GLOT accept psOfDay in the range of the day length. GLOT also
+ *   rejects a date before its origin (MJD 50083).
+ * - ECT_SCALE_UT1 needs an observed dUT1 value. This interface does not support it.
  *
- * Note that the input triplet is not stored together. This is a deliberate design choice to
- * prevent missuse of epoch objects, emphasizing that they are always expressed in TAI scale.
+ * The function does not store the input scale with the epoch. This is intentional. An epoch is
+ * always a TAI instant.
  *
- * @param[in] scale Identifier of the time scale to interpret the input
+ * @param[in] scale Time scale identifier that tells how to interpret the input
  * @param[in] mjd Modified Julian Day in the given scale
- * @param[in] psOfDay Picoseconds of day for the given scale in [0, LOD [ps])
- * @param[out] epoch Pointer to store the resulting epoch
+ * @param[in] psOfDay Picoseconds of day in the given scale, in [0, length of day)
+ * @param[out] epoch Pointer to store the result
  * @retval ECT_STATUS_NULL_ARGUMENT if epoch is NULL
- * @retval ECT_STATUS_OUT_OF_RANGE if psOfDay is not in the valid range
- * @retval ECT_STATUS_OUT_OF_RANGE if scale is a GNSS time and the date is before its origin
- * @retval ECT_STATUS_OUT_OF_RANGE if scale presents leap seconds and the table lookup failed
- * @retval ECT_STATUS_OVERFLOW if the resulting epoch exceeds the mjd field width
- * @retval ECT_STATUS_UNSUPPORTED_SCALE if the time scale is ECT_SCALE_UT1 or unknown.
+ * @retval ECT_STATUS_OUT_OF_RANGE if one of the following conditions is true:
+ * - psOfDay is outside the valid range.
+ * - scale is a GNSS scale and the date is before its origin.
+ * - scale has leap seconds and the table lookup fails.
+ * @retval ECT_STATUS_OVERFLOW if the result is outside the mjd field range
+ * @retval ECT_STATUS_UNSUPPORTED_SCALE if scale is ECT_SCALE_UT1 or an unknown value
  * @retval ECT_STATUS_OK otherwise
  */
 ect_status_t ectEpochFromMjd(
@@ -497,32 +506,34 @@ ect_status_t ectEpochFromMjd(
  * @brief Convert an epoch to an MJD day and picoseconds of day in a time scale.
  *
  * @details The epoch argument is always an absolute TAI instant. The output pair is canonical for
- * the given time scale: psOfDay is always lower than the length of that day in the selected scale:
- * - ECT_SCALE_TAI and ECT_SCALE_TT produce psOfDay in [0, ECT_PS_PER_DAY).
- * - ECT_SCALE_GPST, ECT_SCALE_GST and ECT_SCALE_BDT produce psOfDay in [0, ECT_PS_PER_DAY), and
- *   reject dates before their scale origin (MJD 44244, 51412 and 53736) respectively.
- * - ECT_SCALE_UTC and ECT_SCALE_GLOT present leap seconds, so psOfDay is in [0, ECT_PS_PER_DAY),
- *   [0, ECT_PS_PER_DAY+ECT_PS_PER_SECOND) or [0, ECT_PS_PER_DAY-ECT_PS_PER_SECOND), depending on
- *   the presence or not of a leap second and its sign. GLOT also rejects dates before its scale
+ * the time scale. psOfDay is always less than the length of that day in the selected scale.
+ *
+ * - ECT_SCALE_TAI and ECT_SCALE_TT give psOfDay in [0, ECT_PS_PER_DAY).
+ * - ECT_SCALE_GPST, ECT_SCALE_GST and ECT_SCALE_BDT give psOfDay in [0, ECT_PS_PER_DAY). They
+ *   reject a date before the scale origin (MJD 44244, 51412 and 53736).
+ * - ECT_SCALE_UTC and ECT_SCALE_GLOT can contain leap seconds. psOfDay is in [0, ECT_PS_PER_DAY)
+ *   on a normal day, in [0, ECT_PS_PER_DAY + ECT_PS_PER_SECOND) on a positive leap day, or in [0,
+ *   ECT_PS_PER_DAY - ECT_PS_PER_SECOND) on a negative leap day. GLOT also rejects a date before its
  *   origin (MJD 50083).
- * - ECT_SCALE_UT1 depends on an observed dUT1, so is not supported in this interface.
+ * - ECT_SCALE_UT1 needs an observed dUT1 value. This interface does not support it.
  *
- * The conversion is lossless, so an exact 1 ps round trip through ectEpochFromMjd() is guaranteed.
+ * The conversion does not lose information. A valid output pair gives the same epoch when you
+ * pass it to ectEpochFromMjd().
  *
- * Note that the output duple and the time scale are not stored together. This is a deliberate
- * design choice to prevent missuse of epoch objects, emphasizing that they are always expressed
- * in TAI scale.
+ * The function does not store the output scale with the pair. This is intentional to prevent
+ * missuse of epochs, as an epoch is always a TAI instant.
  *
  * @param[in] epoch Pointer to the input epoch to convert
- * @param[in] scale Identifier of the time scale in which the MJD+psOfDay must be expressed
+ * @param[in] scale Time scale identifier in which to express the output
  * @param[out] mjd Modified Julian Day in the given scale
- * @param[out] psOfDay Picoseconds of day for the given scale in [0, LOD [ps])
- * @retval ECT_STATUS_NULL_ARGUMENT if epoch, mjd or psOfDay are NULL
- * @retval ECT_STATUS_OUT_OF_RANGE if epoch is not normalized
- * @retval ECT_STATUS_OUT_OF_RANGE if scale is a GNSS time and the date is before its origin
- * @retval ECT_STATUS_OUT_OF_RANGE if scale presents leap seconds and the table lookup failed
- * @retval ECT_STATUS_OVERFLOW if the resulting MJD exceeds the mjd type width
- * @retval ECT_STATUS_UNSUPPORTED_SCALE if the time scale is ECT_SCALE_UT1 or unknown.
+ * @param[out] psOfDay Picoseconds of day in the given scale, in [0, length of day)
+ * @retval ECT_STATUS_NULL_ARGUMENT if epoch, mjd or psOfDay is NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if one of the following conditions is true:
+ * - epoch is not normalized.
+ * - scale is a GNSS scale and the date is before its origin.
+ * - scale has leap seconds and the table lookup fails.
+ * @retval ECT_STATUS_OVERFLOW if the result is outside the mjd type range
+ * @retval ECT_STATUS_UNSUPPORTED_SCALE if scale is ECT_SCALE_UT1 or an unknown value
  * @retval ECT_STATUS_OK otherwise
  */
 ect_status_t ectEpochToMjd(
@@ -534,13 +545,12 @@ ect_status_t ectEpochToMjd(
 /**
  * @brief Normalize an epoch in place.
  *
- * @details This ensures that the psOfDay field is in range [0, ECT_PS_PER_DAY). This funtion is
- * only needed when performing manual operations over epoch data types. Epoch outputs of library
- * calls are always normalized.
+ * @details This function changes psOfDay to the range [0, ECT_PS_PER_DAY). You need this function
+ * only after manual operations on an epoch. The library always returns normalized epochs.
  *
  * @param epoch Pointer to the epoch to normalize
  * @retval ECT_STATUS_NULL_ARGUMENT if epoch is NULL
- * @retval ECT_STATUS_OVERFLOW if the resulting epoch exceeds the mjd field width
+ * @retval ECT_STATUS_OVERFLOW if the result is outside the mjd field range
  * @retval ECT_STATUS_OK otherwise
  */
 ect_status_t ectEpochNormalize(ect_epoch_t* epoch);
@@ -550,10 +560,10 @@ ect_status_t ectEpochNormalize(ect_epoch_t* epoch);
  *
  * @param[in] epoch Pointer to the initial epoch
  * @param[in] duration Pointer to the duration to add
- * @param[out] result Pointer to store the resulting epoch
- * @retval ECT_STATUS_NULL_ARGUMENT if epoch, duration or result are NULL
- * @retval ECT_STATUS_OUT_OF_RANGE if epoch or duration are not normalized
- * @retval ECT_STATUS_OVERFLOW if the resulting epoch exceeds the mjd field width
+ * @param[out] result Pointer to store the result
+ * @retval ECT_STATUS_NULL_ARGUMENT if epoch, duration or result is NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if epoch or duration is not normalized
+ * @retval ECT_STATUS_OVERFLOW if the result is outside the mjd field range
  * @retval ECT_STATUS_OK otherwise
  */
 ect_status_t
@@ -564,10 +574,10 @@ ectEpochAdd(const ect_epoch_t* epoch, const ect_duration_t* duration, ect_epoch_
  *
  * @param[in] epoch Pointer to the initial epoch
  * @param[in] duration Pointer to the duration to subtract
- * @param[out] result Pointer to store the resulting epoch
- * @retval ECT_STATUS_NULL_ARGUMENT if epoch, duration or result are NULL
- * @retval ECT_STATUS_OUT_OF_RANGE if epoch or duration are not normalized
- * @retval ECT_STATUS_OVERFLOW if the resulting epoch exceeds the mjd field width
+ * @param[out] result Pointer to store the result
+ * @retval ECT_STATUS_NULL_ARGUMENT if epoch, duration or result is NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if epoch or duration is not normalized
+ * @retval ECT_STATUS_OVERFLOW if the result is outside the mjd field range
  * @retval ECT_STATUS_OK otherwise
  */
 ect_status_t
@@ -578,10 +588,10 @@ ectEpochSub(const ect_epoch_t* epoch, const ect_duration_t* duration, ect_epoch_
  *
  * @param[in] minuend Pointer to the minuend epoch
  * @param[in] subtrahend Pointer to the subtrahend epoch
- * @param[out] result Pointer to store the resulting duration
- * @retval ECT_STATUS_NULL_ARGUMENT if minuend, subtrahend or result are NULL
- * @retval ECT_STATUS_OUT_OF_RANGE if minuend or subtrahend are not normalized
- * @retval ECT_STATUS_OVERFLOW if the resulting epoch exceeds the mjd field width
+ * @param[out] result Pointer to store the result
+ * @retval ECT_STATUS_NULL_ARGUMENT if minuend, subtrahend or result is NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if minuend or subtrahend is not normalized
+ * @retval ECT_STATUS_OVERFLOW if the result is outside the days field range
  * @retval ECT_STATUS_OK otherwise
  */
 ect_status_t
@@ -592,10 +602,10 @@ ectEpochDiff(const ect_epoch_t* minuend, const ect_epoch_t* subtrahend, ect_dura
  *
  * @param[in] a Pointer to the first epoch
  * @param[in] b Pointer to the second epoch
- * @param[out] result Pointer to store the comparation result: -1, 0 or 1 when a is earlier, equal
- * to or later than b.
- * @retval ECT_STATUS_NULL_ARGUMENT if a, b or result are NULL
- * @retval ECT_STATUS_OUT_OF_RANGE if a or b are not normalized
+ * @param[out] result Pointer to store the comparison result: -1, 0 or 1 when a is earlier than,
+ * equal to or later than b
+ * @retval ECT_STATUS_NULL_ARGUMENT if a, b or result is NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if a or b is not normalized
  * @retval ECT_STATUS_OK otherwise
  */
 ect_status_t ectEpochComp(const ect_epoch_t* a, const ect_epoch_t* b, int* result);
@@ -603,27 +613,31 @@ ect_status_t ectEpochComp(const ect_epoch_t* a, const ect_epoch_t* b, int* resul
 /**
  * @brief Construct an epoch from calendar fields in a time scale.
  *
- * @details The resulting epoch is always an absolute TAI instant, scale selects the calendar
- * representation of the input. A leap second is accepted only at its valid position on a leap day,
- * so for UTC and GLOT 23:59:60 and 02:59:60 are valid input times, respectively, given that the
- * input date correspond to a positive leap second day. Leap seconds are always rejected for TAI,
- * TT, GPST, GST and BDT. GNSS times reject dates before its scale origin. UT1 depends on an
- * observed dUT1 so is not supported in this interface.
+ * @details The result is always an absolute TAI instant. scale selects the time scale of the
+ * calendar. The function accepts a leap second only at the correct position on a leap day. For UTC
+ * and GLOT, 23:59:60 and 02:59:60 are valid input times when the date has a positive leap second.
+ * The function always rejects leap seconds for TAI, TT, GPST, GST and BDT. GNSS scales reject a
+ * date before their origin. ECT_SCALE_UT1 needs an observed dUT1 value, so this interface does not
+ * support it.
  *
- * @warning Calendar years are limited to [1, 9999] range to allow algorithm optimizations.
+ * @warning The calendar year must be in [1, 9999]. This range permits algorithm optimizations.
  *
  * @see ::ectEpochFromUt1Calendar
  *
  * @param[in] calendar Pointer to the input calendar
- * @param[in] scale Identifier of the time scale to interpret the input
- * @param[out] epoch Pointer to store the resulting epoch
- * @retval ECT_STATUS_NULL_ARGUMENT if calendar or epoch are NULL
- * @retval ECT_STATUS_OUT_OF_RANGE if calendar year is not in valid range
- * @retval ECT_STATUS_OUT_OF_RANGE if scale is a GNSS time and the date is before its origin
- * @retval ECT_STATUS_OUT_OF_RANGE if scale presents leap seconds and the table lookup failed
- * @retval ECT_STATUS_INVALID_CALENDAR if calendar fields present invalid values, including leap
- * second missrepresentation.
- * @retval ECT_STATUS_UNSUPPORTED_SCALE if the time scale is ECT_SCALE_UT1 or unknown.
+ * @param[in] scale Time scale identifier that tells how to interpret the input
+ * @param[out] epoch Pointer to store the result
+ * @retval ECT_STATUS_NULL_ARGUMENT if calendar or epoch is NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if one of the following conditions is true:
+ * - The calendar year is outside [1, 9999].
+ * - scale is a GNSS scale and the date is before its origin.
+ * - scale has leap seconds, second is not 60, and the table lookup fails.
+ * @retval ECT_STATUS_INVALID_CALENDAR if one of the following conditions is true:
+ * - A calendar field is outside its valid range.
+ * - A leap second is not at 23:59:60 UTC or 02:59:60 GLOT.
+ * - A leap second is on a date that has no positive leap second.
+ * - The time is the skipped second of a negative leap second day.
+ * @retval ECT_STATUS_UNSUPPORTED_SCALE if scale is ECT_SCALE_UT1 or an unknown value
  * @retval ECT_STATUS_OK otherwise
  */
 ect_status_t ectEpochFromCalendar(
@@ -634,24 +648,26 @@ ect_status_t ectEpochFromCalendar(
 /**
  * @brief Convert an epoch to calendar fields in a time scale.
  *
- * @details The epoch argument is always an absolute TAI instant, scale selects the calendar
- * representation of the output. The output calendar is canonical for the given time scale: for UTC
- * and GLOT 23:59:60 and 02:59:60 are valid output times, respectively. GNSS times reject dates
- * before its scale origin. UT1 depends on an observed dUT1 so is not supported in this interface.
+ * @details The epoch argument is always an absolute TAI instant. scale selects the time scale of
+ * the calendar. The output calendar is canonical for the time scale. For UTC and GLOT, 23:59:60 and
+ * 02:59:60 are valid output times. GNSS scales reject a date before their origin. ECT_SCALE_UT1
+ * needs an observed dUT1 value, so this interface does not support it.
  *
- * @warning Calendar years are limited to [1, 9999] range to allow algorithm optimizations.
+ * @warning The calendar year is in [1, 9999]. This range permits algorithm optimizations.
  *
  * @see ::ectEpochToUt1Calendar
  *
  * @param[in] epoch Pointer to the input epoch
- * @param[in] scale Identifier of the time scale in which the calendar fields must be expressed
- * @param[out] calendar Pointer to store the resulting calendar
- * @retval ECT_STATUS_NULL_ARGUMENT if epoch or calendar are NULL
- * @retval ECT_STATUS_OUT_OF_RANGE if epoch is not normalized
- * @retval ECT_STATUS_OUT_OF_RANGE if scale is a GNSS time and the date is before its origin
- * @retval ECT_STATUS_OUT_OF_RANGE if scale presents leap seconds and the table lookup failed
- * @retval ECT_STATUS_OUT_OF_RANGE if the date results in a out of range calendar year.
- * @retval ECT_STATUS_UNSUPPORTED_SCALE if the time scale is ECT_SCALE_UT1 or unknown.
+ * @param[in] scale Time scale identifier in which to express the calendar
+ * @param[out] calendar Pointer to store the result
+ * @retval ECT_STATUS_NULL_ARGUMENT if epoch or calendar is NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if one of the following conditions is true:
+ * - epoch is not normalized.
+ * - scale is a GNSS scale and the date is before its origin.
+ * - scale has leap seconds and the table lookup fails.
+ * - The result has a calendar year outside [1, 9999].
+ * @retval ECT_STATUS_OVERFLOW if an intermediate value is outside the mjd field range
+ * @retval ECT_STATUS_UNSUPPORTED_SCALE if scale is ECT_SCALE_UT1 or an unknown value
  * @retval ECT_STATUS_OK otherwise
  */
 ect_status_t ectEpochToCalendar(
@@ -662,27 +678,28 @@ ect_status_t ectEpochToCalendar(
 /**
  * @brief Construct an epoch from a two-part Julian Date in a time scale.
  *
- * @details The resulting epoch is always an absolute TAI instant, scale selects the jd
- * representation of the input. jd1 is expected to carry 2400000.5 + MJD and jd2 the fraction of
- * day, as returned by the other library constructors. If interacting with SOFA, make sure to adhere
- * to this convention. UTC leap seconds are addressed through the quasi-JD fraction of the actual
- * day, which may be 86399, 86400 or 86401 SI seconds long. UT1 depends on an observed dUT1 so is
- * not supported in this interface.
+ * @details The result is always an absolute TAI instant. scale selects the time scale of the
+ * Julian Date. jd1 must contain 2400000.5 + MJD and jd2 must contain the fraction of the day. The
+ * function normalizes the sum of jd1 and jd2. If you use SOFA, use this convention. UTC leap
+ * seconds use a quasi-JD fraction of the actual day. The day can be 86399 s, 86400 s or 86401 s
+ * long. ECT_SCALE_UT1 needs an observed dUT1 value, so this interface does not support it.
  *
- * @warning The conversion is limited by the resolution of the double fraction, which is on the
- * order of 10 ps for a day. Use MJD plus picoseconds when an exact round trip is required.
+ * @warning A double fraction limits the conversion. The resolution is about 10 ps for one day. Use
+ * MJD and picoseconds when you need an exact round trip.
  *
  * @see ::ectEpochFromUt1JulianDate
  *
- * @param[in] jd Pointer to the input julian date
- * @param[in] scale Identifier of the time scale to interpret the input
- * @param[out] epoch Pointer to store the resulting epoch
- * @retval ECT_STATUS_NULL_ARGUMENT if jd or epoch are NULL
- * @retval ECT_STATUS_OUT_OF_RANGE if jd is not normalized
- * @retval ECT_STATUS_OUT_OF_RANGE if scale presents leap seconds and the table lookup failed
- * @retval ECT_STATUS_OUT_OF_RANGE if scale is a GNSS time and the date is before its origin
- * @retval ECT_STATUS_OVERFLOW if the resulting epoch exceeds the mjd field width
- * @retval ECT_STATUS_UNSUPPORTED_SCALE if the time scale is ECT_SCALE_UT1 or unknown.
+ * @param[in] jd Pointer to the input Julian Date
+ * @param[in] scale Time scale identifier that tells how to interpret the input
+ * @param[out] epoch Pointer to store the result
+ * @retval ECT_STATUS_NULL_ARGUMENT if jd or epoch is NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if one of the following conditions is true:
+ * - jd is outside the representable range.
+ * - scale has leap seconds and the table lookup fails.
+ * - scale is a GNSS scale and the date is before its origin.
+ * @retval ECT_STATUS_OVERFLOW if an intermediate value or the result is outside the mjd field
+ * range
+ * @retval ECT_STATUS_UNSUPPORTED_SCALE if scale is ECT_SCALE_UT1 or an unknown value
  * @retval ECT_STATUS_OK otherwise
  */
 ect_status_t ectEpochFromJulianDate(
@@ -691,115 +708,130 @@ ect_status_t ectEpochFromJulianDate(
         ect_epoch_t* epoch);
 
 /**
- * @brief Convert an epoch to a two-part Julian Date in a scale.
+ * @brief Convert an epoch to a two-part Julian Date in a time scale.
  *
- * @details The epoch argument is always an absolute TAI instant, scale selects the calendar
- * representation of the output. jd1 field contains 2400000.5 + MJD and jd2 the fraction of
- * day. UTC leap seconds are addressed through the quasi-JD fraction of the actual
- * day, which may be 86399, 86400 or 86401 SI seconds long. UT1 depends on an observed dUT1 so is
- * not supported in this interface.
+ * @details The epoch argument is always an absolute TAI instant. scale selects the time scale of
+ * the Julian Date. jd1 contains 2400000.5 + MJD and jd2 contains the fraction of the day. UTC leap
+ * seconds use a quasi-JD fraction of the actual day. The day can be 86399 s, 86400 s or 86401 s
+ * long. ECT_SCALE_UT1 needs an observed dUT1 value, so this interface does not support it.
  *
- * @warning The conversion is limited by the resolution of the double fraction, which is on the
- * order of 10 ps for a day. Use MJD plus picoseconds when an exact round trip is required.
+ * @warning A double fraction limits the conversion. The resolution is about 10 ps for one day. Use
+ * MJD and picoseconds when you need an exact round trip.
  *
  * @see ::ectEpochToUt1JulianDate
  *
  * @param[in] epoch Pointer to the input epoch
- * @param[in] scale Identifier of the time scale in which the jd fields must be expressed
- * @param[out] jd Pointer to store the resulting julian date
- * @retval ECT_STATUS_NULL_ARGUMENT if epoch or jd are NULL
- * @retval ECT_STATUS_OUT_OF_RANGE if epoch is not normalized
- * @retval ECT_STATUS_OUT_OF_RANGE if scale presents leap seconds and the table lookup failed
- * @retval ECT_STATUS_OUT_OF_RANGE if scale is a GNSS time and the date is before its origin
- * @retval ECT_STATUS_UNSUPPORTED_SCALE if the time scale is ECT_SCALE_UT1 or unknown.
+ * @param[in] scale Time scale identifier in which to express the Julian Date
+ * @param[out] jd Pointer to store the result
+ * @retval ECT_STATUS_NULL_ARGUMENT if epoch or jd is NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if one of the following conditions is true:
+ * - epoch is not normalized.
+ * - scale has leap seconds and the table lookup fails.
+ * - scale is a GNSS scale and the date is before its origin.
+ * @retval ECT_STATUS_OVERFLOW if an intermediate value is outside the mjd field range
+ * @retval ECT_STATUS_UNSUPPORTED_SCALE if scale is ECT_SCALE_UT1 or an unknown value
  * @retval ECT_STATUS_OK otherwise
  */
 ect_status_t
 ectEpochToJulianDate(const ect_epoch_t* epoch, const ect_time_scale_t scale, ect_julian_date_t* jd);
 
 /**
- * @brief Construct an epoch from calendar fields in UT1 time scale with a known dUT1 offset.
+ * @brief Construct an epoch from calendar fields in the UT1 time scale with a known dUT1 offset.
  *
- * @details The resulting epoch is always an absolute TAI instant. The input calendar is interpreted
- * as UT1. dUT1 is the UT1 - UTC offset, and is subtracted from the input to obtain UTC and then
- * convert UTC to TAI via leap seconds.
+ * @details The result is always an absolute TAI instant. The function interprets the input calendar
+ * as UT1. dUT1 is the UT1 - UTC offset. The function subtracts dUT1 from the input to get UTC.
+ * Then it converts UTC to TAI with the leap-second table. This function rejects a leap second.
  *
- * @warning Calendar years are limited to [1, 9999] range to allow algorithm optimizations.
+ * @warning The calendar year must be in [1, 9999]. This range permits algorithm optimizations.
  *
  * @see ::ectEpochFromCalendar
  *
  * @param[in] calendar Pointer to the input calendar
  * @param[in] dut1Ps Offset UT1 - UTC [ps]
- * @param[out] epoch Pointer to store the resulting epoch
- * @retval ECT_STATUS_NULL_ARGUMENT if calendar or epoch are NULL
- * @retval ECT_STATUS_OUT_OF_RANGE if calendar year is not in valid range
- * @retval ECT_STATUS_INVALID_CALENDAR if calendar fields present invalid values, including leap
- * second missrepresentation.
+ * @param[out] epoch Pointer to store the result
+ * @retval ECT_STATUS_NULL_ARGUMENT if calendar or epoch is NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if one of the following conditions is true:
+ * - The calendar year is outside [1, 9999].
+ * - The UTC date is before the start of the leap-second table.
+ * - The UTC time is outside the valid range of its UTC day.
+ * @retval ECT_STATUS_INVALID_CALENDAR if a calendar field is invalid or second is 60
  * @retval ECT_STATUS_OK otherwise
  */
 ect_status_t
 ectEpochFromUt1Calendar(const ect_calendar_t* calendar, const int64_t dut1Ps, ect_epoch_t* epoch);
 
 /**
- * @brief Convert an epoch to calendar fields in UT1 time scale.
+ * @brief Convert an epoch to calendar fields in the UT1 time scale.
  *
- * @details The epoch argument is always an absolute TAI instant. The output calendar is canonical,
- * so second is always less than 60.
+ * @details The epoch argument is always an absolute TAI instant. The function converts the epoch to
+ * UTC and applies dUT1. The output calendar is canonical, so second is always less than 60.
  *
- * @warning Calendar years are limited to [1, 9999] range to allow algorithm optimizations.
+ * @warning The calendar year is in [1, 9999]. This range permits algorithm optimizations.
  *
  * @see ::ectEpochToCalendar
  *
  * @param[in] epoch Pointer to the input epoch
  * @param[in] dut1Ps Offset UT1 - UTC [ps]
- * @param[out] calendar Pointer to store the resulting calendar
- * @retval ECT_STATUS_NULL_ARGUMENT if epoch or calendar are NULL
- * @retval ECT_STATUS_OUT_OF_RANGE if epoch is not normalized
- * @retval ECT_STATUS_OUT_OF_RANGE if the date results in a out of range calendar year.
+ * @param[out] calendar Pointer to store the result
+ * @retval ECT_STATUS_NULL_ARGUMENT if epoch or calendar is NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if one of the following conditions is true:
+ * - epoch is not normalized.
+ * - The UTC date is before the start of the leap-second table.
+ * - The result has a calendar year outside [1, 9999].
+ * @retval ECT_STATUS_OVERFLOW if an intermediate value is outside the mjd field range
  * @retval ECT_STATUS_OK otherwise
  */
 ect_status_t
 ectEpochToUt1Calendar(const ect_epoch_t* epoch, const int64_t dut1Ps, ect_calendar_t* calendar);
 
 /**
- * @brief Construct an epoch from a two-part Julian Date in UT1 time scale.
+ * @brief Construct an epoch from a two-part Julian Date in the UT1 time scale.
  *
- * @details The resulting epoch is always an absolute TAI instant. jd1 is expected to carry
- * 2400000.5 + MJD and jd2 the fraction of day, as returned by the other library constructors. If
- * interacting with SOFA, make sure to adhere to this convention.
+ * @details The result is always an absolute TAI instant. jd1 must contain 2400000.5 + MJD and jd2
+ * must contain the fraction of the day. The function normalizes the sum of jd1 and jd2. If you use
+ * SOFA, use this convention. The function interprets the input as UT1. dUT1 is the UT1 - UTC
+ * offset. The function subtracts dUT1 from the input to get UTC. Then it converts UTC to TAI with
+ * the leap-second table.
  *
- * @warning The conversion is limited by the resolution of the double fraction, which is on the
- * order of 10 ps for a day. Use MJD plus picoseconds when an exact round trip is required.
+ * @warning A double fraction limits the conversion. The resolution is about 10 ps for one day. Use
+ * MJD and picoseconds when you need an exact round trip.
  *
- * @see ectEpochFromUt1JulianDate
+ * @see ::ectEpochFromJulianDate
  *
- * @param[in] jd Pointer to the input julian date
+ * @param[in] jd Pointer to the input Julian Date
  * @param[in] dut1Ps Offset UT1 - UTC [ps]
- * @param[out] epoch Pointer to store the resulting epoch
- * @retval ECT_STATUS_NULL_ARGUMENT if jd or epoch are NULL
- * @retval ECT_STATUS_OUT_OF_RANGE if jd is not normalized
- * @retval ECT_STATUS_OVERFLOW if the resulting epoch exceeds the mjd field width
+ * @param[out] epoch Pointer to store the result
+ * @retval ECT_STATUS_NULL_ARGUMENT if jd or epoch is NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if one of the following conditions is true:
+ * - jd is outside the representable range.
+ * - The UTC date is before the start of the leap-second table.
+ * - The UTC time is outside the valid range of its UTC day.
+ * @retval ECT_STATUS_OVERFLOW if an intermediate value or the result is outside the mjd field
+ * range
  * @retval ECT_STATUS_OK otherwise
  */
 ect_status_t
 ectEpochFromUt1JulianDate(const ect_julian_date_t* jd, const int64_t dut1Ps, ect_epoch_t* epoch);
 
 /**
- * @brief Convert an epoch to a two-part Julian Date in UT1 scale.
+ * @brief Convert an epoch to a two-part Julian Date in the UT1 time scale.
  *
- * @details The epoch argument is always an absolute TAI instant. jd1 field contains 2400000.5 + MJD
- * and jd2 the fraction of day.
+ * @details The epoch argument is always an absolute TAI instant. The function converts the epoch to
+ * UTC and applies dUT1. jd1 contains 2400000.5 + MJD and jd2 contains the fraction of the day.
  *
- * @warning The conversion is limited by the resolution of the double fraction, which is on the
- * order of 10 ps for a day. Use MJD plus picoseconds when an exact round trip is required.
+ * @warning A double fraction limits the conversion. The resolution is about 10 ps for one day. Use
+ * MJD and picoseconds when you need an exact round trip.
  *
- * @see ectEpochToJulianDate
+ * @see ::ectEpochToJulianDate
  *
  * @param[in] epoch Pointer to the input epoch
  * @param[in] dut1Ps Offset UT1 - UTC [ps]
- * @param[out] jd Pointer to store the resulting julian date
- * @retval ECT_STATUS_NULL_ARGUMENT if epoch or jd are NULL
- * @retval ECT_STATUS_OUT_OF_RANGE if epoch is not normalized
+ * @param[out] jd Pointer to store the result
+ * @retval ECT_STATUS_NULL_ARGUMENT if epoch or jd is NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if one of the following conditions is true:
+ * - epoch is not normalized.
+ * - The UTC date is before the start of the leap-second table.
+ * @retval ECT_STATUS_OVERFLOW if an intermediate value is outside the mjd field range
  * @retval ECT_STATUS_OK otherwise
  */
 ect_status_t
@@ -808,18 +840,20 @@ ectEpochToUt1JulianDate(const ect_epoch_t* epoch, const int64_t dut1Ps, ect_juli
 /**
  * @brief Construct an epoch from an unambiguous GNSS time.
  *
- * @details The resulting epoch is always an absolute TAI instant. The GNSS time shall be expressed
- * in its absolute epoch count (week/day for GPST-GST-BDT/GLOT, respectively). For GLOT leap seconds
- * are handled increasing the valid range of the psOfEpoch field.
+ * @details The result is always an absolute TAI instant. gnss must contain the full epoch count:
+ * the week for GPST, GST and BDT, or the day for GLOT. For GLOT, the valid range of psOfEpoch
+ * includes a leap second when the day has one.
  *
  * @param[in] gnss Pointer to the input unambiguous GNSS time
- * @param[out] epoch Pointer to store the resulting epoch
- * @retval ECT_STATUS_NULL_ARGUMENT if gnss or epoch are NULL
- * @retval ECT_STATUS_OUT_OF_RANGE if gnss is not normalized
- * @retval ECT_STATUS_OUT_OF_RANGE if gnss->scale is GLOT and the table lookup failed
- * @retval ECT_STATUS_OUT_OF_RANGE if the date is before the scale origin
- * @retval ECT_STATUS_OVERFLOW if the resulting epoch exceeds the mjd field width
- * @retval ECT_STATUS_UNSUPPORTED_SCALE if the time scale is not a GNSS or unknown.
+ * @param[out] epoch Pointer to store the result
+ * @retval ECT_STATUS_NULL_ARGUMENT if gnss or epoch is NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if one of the following conditions is true:
+ * - gnss is not normalized.
+ * - gnss->scale is GLOT and the table lookup fails.
+ * - The date is before the scale origin.
+ * @retval ECT_STATUS_OVERFLOW if an intermediate value or the result is outside the mjd field
+ * range
+ * @retval ECT_STATUS_UNSUPPORTED_SCALE if gnss->scale is not a GNSS scale or is an unknown value
  * @retval ECT_STATUS_OK otherwise
  */
 ect_status_t ectEpochFromGnssTime(const ect_gnss_time_t* gnss, ect_epoch_t* epoch);
@@ -827,34 +861,39 @@ ect_status_t ectEpochFromGnssTime(const ect_gnss_time_t* gnss, ect_epoch_t* epoc
 /**
  * @brief Convert an epoch to an unambiguous GNSS time in a scale.
  *
- * @details The epoch argument is always an absolute TAI instant, scale selects the GNSS time scale
- * representation of the output.
+ * @details The epoch argument is always an absolute TAI instant. scale selects the GNSS time scale
+ * of the output.
  *
  * @param[in] epoch Pointer to the input epoch
- * @param[in] scale Identifier of the time scale in which the GNSS fields must be expressed
- * @param[out] gnss Pointer to store the GNSS time
- * @retval ECT_STATUS_NULL_ARGUMENT if epoch or gnss are NULL
- * @retval ECT_STATUS_OUT_OF_RANGE if epoch is not normalized
- * @retval ECT_STATUS_OUT_OF_RANGE if scale is GLOT and the table lookup failed
- * @retval ECT_STATUS_OUT_OF_RANGE if the date is before the scale origin
- * @retval ECT_STATUS_UNSUPPORTED_SCALE if the time scale is not a GNSS or unknown.
+ * @param[in] scale Time scale identifier in which to express the GNSS fields
+ * @param[out] gnss Pointer to store the result
+ * @retval ECT_STATUS_NULL_ARGUMENT if epoch or gnss is NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if one of the following conditions is true:
+ * - epoch is not normalized.
+ * - scale is GLOT and the table lookup fails.
+ * - The date is before the scale origin.
+ * @retval ECT_STATUS_UNSUPPORTED_SCALE if scale is not a GNSS scale or is an unknown value
  * @retval ECT_STATUS_OK otherwise
  */
 ect_status_t
 ectEpochToGnssTime(const ect_epoch_t* epoch, const ect_time_scale_t scale, ect_gnss_time_t* gnss);
 
 /**
- * @brief Convert between GNSS scales through absolute TAI.
+ * @brief Convert between GNSS scales through an absolute TAI epoch.
  *
- * @details This is a convinience wrapper to perform a source->tai tai->target chained conversion.
+ * @details This function converts source to TAI and then converts TAI to target.
  *
  * @param[in] source Pointer to the input GNSS time
- * @param[in] target Identifier of the time scale in which the GNSS fields must be expressed
- * @param[out] result Pointer to store the GNSS time
- * @retval ECT_STATUS_NULL_ARGUMENT if source or result are NULL
- * @retval ECT_STATUS_OUT_OF_RANGE if source is not normalized
- * @retval ECT_STATUS_OUT_OF_RANGE if source->scale or target are GLOT and the table lookup failed
- * @retval ECT_STATUS_OUT_OF_RANGE if the date is before the target scale origin
+ * @param[in] target Time scale identifier in which to express the GNSS fields
+ * @param[out] result Pointer to store the result
+ * @retval ECT_STATUS_NULL_ARGUMENT if source or result is NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if one of the following conditions is true:
+ * - source is not normalized.
+ * - source->scale or target is GLOT and the table lookup fails.
+ * - The date is before the target scale origin.
+ * @retval ECT_STATUS_OVERFLOW if a GNSS epoch is too large for the mjd field range
+ * @retval ECT_STATUS_UNSUPPORTED_SCALE if source->scale or target is not a GNSS scale or is an
+ * unknown value
  * @retval ECT_STATUS_OK otherwise
  */
 ect_status_t ectGnssTimeToGnssTime(
@@ -865,68 +904,77 @@ ect_status_t ectGnssTimeToGnssTime(
 /**
  * @brief Construct a GNSS time from an encoded epoch and explicit rollovers.
  *
- * @details This interface is useful for constructing an unambiguous GNSS time when knowing the
- * GNSS era data from external sources, e.g. from default values obtained at compile time. The
- * rollover state selects a fixed era, so it must belong to the same era as the transmitted data.
+ * @details Use this function to construct an unambiguous GNSS time when you know the GNSS era from
+ * an external source, for example from default values at compile time. The rollover state selects
+ * a fixed era. It must belong to the same era as the transmitted data.
  *
- * For GPST, GST and BDT, psOfEpoch is in [0, ECT_PS_PER_WEEK), encodedEpoch is the transmitted week
- * number in [0, 1024), [0, 4096) or [0, 8192). It is combined with the corresponding rollover count
- * from rollovers:
+ * For GPST, GST and BDT, psOfEpoch is the elapsed time in the week, in [0, ECT_PS_PER_WEEK).
+ * encodedEpoch is the transmitted week number in [0, 1024), [0, 4096) or [0, 8192). The function
+ * uses the matching rollover count in rollover:
  *
- *     fullEpoch = rollover * modulus + encodedEpoch
+ *     fullEpoch = count * modulus + encodedEpoch
  *
- * For GLOT, psOfEpoch is in [0, ECT_PS_PER_DAY/ECT_PS_PER_DAY+-ECT_PS_PER_SECOND) depending on a
- * leap second presence and sign, encodedEpoch is the GLONASS day NT/NA in [1, 1461] and
- * rollovers->glot is the four-year cycle N4 starting at 1:
+ * For GLOT, encodedEpoch is the GLONASS day NT/NA in [1, 1461] and rollover->glot is the four-year
+ * interval N4, which starts at 1. psOfEpoch is the elapsed time in the GLOT day, in the range of the
+ * actual day length: 86399 s, 86400 s or 86401 s. Correct the encoded civil time of day for a leap
+ * second before you convert it to elapsed time. The function calculates:
  *
  *     fullEpoch = (N4 - 1) * 1461 + (NT - 1)
  *
- * @param[in] scale Identifier of the time scale in which the GNSS fields must be expressed
- * @param[in] encodedEpoch GPST/GST/BDT week in modulo form, GLOT NT/NA 4-year interval day
- * @param[in] psOfEpoch Picoseconds in week/day in [0, LOD [ps])
- * @param[in] rollovers Pointer to a rollover count lookup table
- * @param[out] gnss Pointer to store the resulting GNSS time
- * @retval ECT_STATUS_NULL_ARGUMENT if rollovers or gnss are NULL
- * @retval ECT_STATUS_OUT_OF_RANGE if the input encoded data is not normalized
- * @retval ECT_STATUS_OUT_OF_RANGE if scale is GLOT and the table lookup failed
- * @retval ECT_STATUS_UNSUPPORTED_SCALE if the time scale is not a GNSS or unknown.
+ * @param[in] scale Time scale identifier in which to express the GNSS fields
+ * @param[in] encodedEpoch GPST/GST/BDT week in modulo form, or GLOT NT/NA day in a 4-year interval
+ * @param[in] psOfEpoch Elapsed picoseconds in the week or day, in the valid range for scale
+ * @param[in] rollover Pointer to the rollover state
+ * @param[out] gnss Pointer to store the result
+ * @retval ECT_STATUS_NULL_ARGUMENT if rollover or gnss is NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if one of the following conditions is true:
+ * - encodedEpoch is outside its range.
+ * - psOfEpoch is outside the valid range for scale.
+ * - scale is GLOT and the table lookup fails.
+ * @retval ECT_STATUS_INVALID_ARGUMENT if scale is GLOT and rollover->glot is 0
+ * @retval ECT_STATUS_OVERFLOW if the full epoch is too large for the mjd field range
+ * @retval ECT_STATUS_UNSUPPORTED_SCALE if scale is not a GNSS scale or is an unknown value
  * @retval ECT_STATUS_OK otherwise
  */
 ect_status_t ectGnssTimeFromEncodedWithRollovers(
         const ect_time_scale_t scale,
         const uint32_t encodedEpoch,
         const uint64_t psOfEpoch,
-        const ect_gnss_rollover_t* rollovers,
+        const ect_gnss_rollover_t* rollover,
         ect_gnss_time_t* gnss);
 
 /**
  * @brief Construct a GNSS time from an encoded epoch bounded by a reference epoch.
  *
- * @details This interface is useful for constructing an unambiguous GNSS time when knowing the
- * GNSS era data from another internal source, e.g. from an already disambiguated receiver time. The
- * reference selects the rollover era: the result is the full week or GLOT day congruent with
- * encodedEpoch that is closest to reference->epoch. Exact half-modulus ties select the later full
- * epoch. reference->scale determines both the interpretation of encodedEpoch and the scale of the
- * result, so the reference must be in the same scale as the encoded message.
+ * @details Use this function to construct an unambiguous GNSS time when you know the GNSS era from
+ * another internal source, for example from a receiver time that is already unambiguous. reference
+ * selects the rollover era. The result is the full week or GLOT day that matches encodedEpoch and
+ * is nearest to reference->epoch. If two results are at the same distance, the function selects the
+ * later one. reference->scale selects the interpretation of encodedEpoch and the scale of the
+ * result. Thus, reference must use the same scale as the encoded message.
  *
- * Only reference->scale and reference->epoch are used; reference->psOfEpoch is ignored. For
- * reliable resolution the reference must be within half a rollover period of the transmitted epoch:
- * about 512 weeks for GPST, 2048 weeks for GST, 4096 weeks for BDT and 730.5 days for GLOT.
+ * The function uses only reference->scale and reference->epoch. It ignores reference->psOfEpoch.
+ * For reliable resolution, reference must be within half a rollover period of the transmitted
+ * epoch: about 512 weeks for GPST, 2048 weeks for GST, 4096 weeks for BDT and 730.5 days for GLOT.
  *
- * The input encoded data must be normalized to the corresponding length of day. Values that would
- * carry into an adjacent week or day are rejected and are not normalized.
+ * The input encoded data must be in the valid range for the scale. For GPST, GST and BDT, psOfEpoch
+ * must be in [0, ECT_PS_PER_WEEK). For GLOT, psOfEpoch must be in [0, length of day). The function
+ * rejects values that would carry into the next week or day. It does not normalize them.
  *
- * @see ectGnssTimeFromEncodedWithRollovers
+ * @see ::ectGnssTimeFromEncodedWithRollovers
  *
- * @param[in] reference Pointer to the reference epoch used to disambiguate the encoded epoch
- * @param[in] encodedEpoch GPST/GST/BDT week in modulo form, GLOT NT/NA 4-year interval day
- * @param[in] psOfEpoch Picoseconds in week/day in [0, LOD [ps])
- * @param[out] gnss Pointer to store the resulting GNSS time
- * @retval ECT_STATUS_NULL_ARGUMENT if reference or gnss are NULL
- * @retval ECT_STATUS_OUT_OF_RANGE if reference is not normalized
- * @retval ECT_STATUS_OUT_OF_RANGE if the input encoded data is not normalized
- * @retval ECT_STATUS_OUT_OF_RANGE if scale is GLOT and the table lookup failed
- * @retval ECT_STATUS_UNSUPPORTED_SCALE if the time scale is not a GNSS or unknown.
+ * @param[in] reference Pointer to the reference GNSS time used to disambiguate the encoded epoch
+ * @param[in] encodedEpoch GPST/GST/BDT week in modulo form, or GLOT NT/NA day in a 4-year interval
+ * @param[in] psOfEpoch Picoseconds in the week or day, in the valid range for the scale
+ * @param[out] gnss Pointer to store the result
+ * @retval ECT_STATUS_NULL_ARGUMENT if reference or gnss is NULL
+ * @retval ECT_STATUS_OUT_OF_RANGE if one of the following conditions is true:
+ * - encodedEpoch or psOfEpoch is outside its range.
+ * - The resolved full epoch is less than 0.
+ * - reference->scale is GLOT and the table lookup fails.
+ * @retval ECT_STATUS_OVERFLOW if the full epoch is too large for the mjd field range
+ * @retval ECT_STATUS_UNSUPPORTED_SCALE if reference->scale is not a GNSS scale or is an unknown
+ * value
  * @retval ECT_STATUS_OK otherwise
  */
 ect_status_t ectGnssTimeFromEncodedBounded(
@@ -939,17 +987,18 @@ ect_status_t ectGnssTimeFromEncodedBounded(
 /**
  * @brief Derive GNSS rollover state from an absolute TAI reference epoch.
  *
- * @details The reference is converted to each GNSS scale and the era containing it is stored: gpst
- * = week / 1024, gst = week / 4096, bdt = week / 8192 and glotN4 = day / 1461 + 1. The reference
- * time within the week or day is ignored.
+ * @details The function converts reference to each GNSS scale and stores the era that contains it:
+ * gpst = week / 1024, gst = week / 4096, bdt = week / 8192 and glot = day / 1461 + 1. The function
+ * uses only the elapsed week or day count. It ignores psOfEpoch, the elapsed time within the week
+ * or day.
  *
- * A scale whose origin is later than the reference is reported with its first era (gpst/gst/bdt =
- * 0, glotN4 = 1), because GNSS time before the origin is not representable and this is the nearest
- * valid era.
+ * If the origin of a scale is later than reference, the function reports the first era of that
+ * scale: gpst/gst/bdt = 0 and glot = 1. A GNSS time before the origin is not representable, and
+ * this era is the nearest valid era.
  *
  * @param[in] reference Pointer to the reference epoch
- * @param[out] rollovers Pointer to store the rollover lookup table
- * @retval ECT_STATUS_NULL_ARGUMENT if reference or rollovers are NULL
+ * @param[out] rollovers Pointer to store the rollover state
+ * @retval ECT_STATUS_NULL_ARGUMENT if reference or rollovers is NULL
  * @retval ECT_STATUS_OUT_OF_RANGE if reference is not normalized
  * @retval ECT_STATUS_OK otherwise
  */
