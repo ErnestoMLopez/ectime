@@ -29,6 +29,7 @@
           gnumake
           cmake
           gtest
+          gcovr
           doxygen
           graphviz
         ];
