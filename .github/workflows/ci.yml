@@ -117,10 +117,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Generate coverage report
-        run: |
-          mkdir -p build/coverage
-          nix develop .#ci --command bash -c \
-            'cd build && gcovr -r .. --html --html-nested -o coverage/index.html'
+        run: nix develop .#ci --command cmake --build build --target coverage-report
 
       - name: Upload coverage report
         uses: actions/upload-artifact@v7
