@@ -1,15 +1,15 @@
-cmake_minimum_required(VERSION 3.21)
+cmake_minimum_required(VERSION 3.29)
 
 project(ectime C CXX)
 
 set(LIB_NAME "ectime" CACHE STRING "Library name")
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
-set(CMAKE_C_EXTENSIONS ON)
+set(CMAKE_C_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(ENABLE_TESTS "Build Google Test suite" OFF)
-option(ENABLE_SANITIZERS "Sanitize main and tests" OFF)
+option(ENABLE_SANITIZERS "Sanitize tests" OFF)
 
 include(CMakeDependentOption)
 cmake_dependent_option(ENABLE_COVERAGE "Add coverage instrumentation" ON "ENABLE_TESTS;NOT ENABLE_SANITIZERS" OFF)
@@ -35,7 +35,6 @@ file(GLOB LIB_SOURCES CONFIGURE_DEPENDS src/*.c)
 add_library(${LIB_NAME} STATIC ${LIB_SOURCES})
 target_include_directories(${LIB_NAME} PUBLIC include)
 target_compile_options(${LIB_NAME} PRIVATE ${LIB_CFLAGS} ${COVERAGE_FLAGS})
-target_link_options(${LIB_NAME} PRIVATE ${COVERAGE_FLAGS})
 
 if(ENABLE_TESTS)
   enable_testing()
@@ -61,15 +60,13 @@ if(ENABLE_TESTS)
 
     target_compile_definitions(${LIB_NAME}_tests PRIVATE GCOV_ENABLED)
     add_custom_target(
-      coverage
-      COMMAND find ${CMAKE_BINARY_DIR} -name "*.gcda" -delete
-      COMMAND ${LIB_NAME}_tests
+      coverage-report
+      COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_BINARY_DIR}/coverage
       COMMAND ${GCOVR_PROGRAM} -r ${CMAKE_SOURCE_DIR}
-      # --exclude-lines-by-pattern ".*assert\\(.*\\)\;"
-              --html --html-nested -o coverage.html
+              --html --html-nested -o coverage/index.html
       WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
       DEPENDS ${LIB_NAME}_tests
-      COMMENT "Running tests and generating coverage report"
+      COMMENT "Generating coverage report from test coverage data"
     )
   endif()
 endif()
