@@ -9,7 +9,7 @@ CFLAGS  += -std=c99 -Wall -Wextra -Wpedantic -g -Iinclude
 SRCS := $(wildcard src/*.c)
 OBJS := $(SRCS:src/%.c=$(BUILD)/%.o)
 
-.PHONY: all lib run test coverage clean
+.PHONY: all lib test doc coverage clean
 
 all: lib test doc
 
@@ -25,23 +25,20 @@ $(BUILD)/%.o: src/%.c | $(BUILD)
 $(BUILD):
 	mkdir -p $(BUILD)
 
-run: $(BUILD)/$(NAME)_main
-	./$(BUILD)/$(NAME)_main
-
-$(BUILD)/$(NAME)_main: src/main.c $(OBJS) | $(BUILD)
-	$(CC) $(CFLAGS) $< $(OBJS) -o $@
-
-test: lib
-	cmake -S . -B $(BUILD)/test -DENABLE_TESTS=ON -DENABLE_SANITIZERS=ON -DCMAKE_BUILD_TYPE=Debug
+test:
+	cmake -S . -B $(BUILD)/test -DENABLE_TESTS=ON -DENABLE_SANITIZERS=ON -DENABLE_COVERAGE=OFF -DCMAKE_BUILD_TYPE=Debug
 	cmake --build $(BUILD)/test
 	ctest --test-dir $(BUILD)/test --output-on-failure
 
+coverage:
+	cmake -S . -B $(BUILD)/coverage -DENABLE_TESTS=ON -DENABLE_SANITIZERS=OFF -DENABLE_COVERAGE=ON -DCMAKE_BUILD_TYPE=Debug
+	cmake --build $(BUILD)/coverage
+	find $(BUILD)/coverage -name '*.gcda' -delete
+	ctest --test-dir $(BUILD)/coverage --output-on-failure
+	cmake --build $(BUILD)/coverage --target coverage-report
+
 doc:
 	doxygen Doxyfile
-
-coverage:
-	cmake -S . -B $(BUILD)/test -DENABLE_TESTS=ON -DCMAKE_BUILD_TYPE=Debug
-	$(MAKE) -C $(BUILD)/test coverage
 
 clean:
 	rm -rf $(BUILD)

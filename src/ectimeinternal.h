@@ -266,42 +266,6 @@ ect_status_t ectGnssFromMjd(
         ect_gnss_time_t* gnss);
 
 /**
- * @brief Validate a CCSDS CUC time code.
- *
- * The coarse and fine width selectors and the stored values are checked. CUC counts continuous TAI
- * seconds from 1958-01-01; whether the represented instant fits the epoch range is checked during
- * conversion.
- */
-ect_status_t ectCcsdsCucValidate(const ect_ccsds_cuc_t* cuc);
-
-/**
- * @brief Validate a CCSDS CDS time code.
- *
- * The width selectors, the day mask, and the millisecond and sub-millisecond ranges are checked.
- * The leap-second table is not consulted; whether a day contains the encoded leap second is checked
- * during conversion.
- */
-ect_status_t ectCcsdsCdsValidate(const ect_ccsds_cds_t* cds);
-
-/**
- * @brief Validate a CCSDS CCS time code.
- *
- * The day-of-year selector, the even decimal fraction width and value, and the calendar fields are
- * checked. A second of 60 is accepted only at 23:59; whether the date contains that leap second is
- * checked during conversion.
- */
-ect_status_t ectCcsdsCcsValidate(const ect_ccsds_ccs_t* ccs);
-
-/**
- * @brief Validate a CCSDS ASCII time code.
- *
- * The terminator selector, the decimal fraction width and value, and the calendar fields are
- * checked. A second of 60 is accepted only at 23:59; whether the date contains that leap second is
- * checked during conversion.
- */
-ect_status_t ectCcsdsAsciiValidate(const ect_ccsds_ascii_t* ascii);
-
-/**
  * @brief Convert an absolute TAI epoch to TT MJD plus picoseconds of day.
  */
 ect_status_t ectTaiToTt(const ect_epoch_t* tai, int32_t* ttMjd, uint64_t* ttPsOfDay);

@@ -1,8 +1,7 @@
 /**
- * @file utc.c
+ * @file ut1.c
  * @brief Implementation of Universal Time conversions.
  *
-
  * @details This module provides similar interfaces to those available in the epoch, calendar and
  * julian modules, but it exists with a separate API due to the requierement of knowledge of the
  * DUT1 offset between UT1 and UTC.
@@ -121,21 +120,27 @@ ectUt1ToTai(const int32_t ut1Mjd, const uint64_t ut1PsOfDay, int64_t dut1Ps, ect
         return status;
     }
 
+    ectLeapLock();
+
     /* A UTC day with a positive leap second is one second longer than a UT1 day, so a UTC candidate
      * in the first second after midnight may belong to the previous day's leap second. IERS dUT1 is
      * negative on the pre-leap side and non-negative on the post-leap side, which selects the
-     * branch. */
+     * branch. Keep both lookups in one lock period so the table cannot change between them. */
     if (dut1Ps < 0 && utc.mjd > INT32_MIN && utc.psOfDay < ECT_PS_PER_SECOND) {
-        status = ectLeapGetDeltaAtomicTime(utc.mjd - 1, &dat, &lod);
+        status = ectLeapGetDeltaAtomicTimeLocked(utc.mjd - 1, &dat, &lod);
         if (status == ECT_STATUS_OK && lod > ECT_SECONDS_PER_DAY) {
             utc.mjd--;
             utc.psOfDay += ECT_PS_PER_DAY;
 
+            ectLeapUnlock();
             return ectUtcToTai(utc.mjd, utc.psOfDay, dat, lod, tai);
         }
     }
 
-    status = ectLeapGetDeltaAtomicTime(utc.mjd, &dat, &lod);
+    status = ectLeapGetDeltaAtomicTimeLocked(utc.mjd, &dat, &lod);
+
+    ectLeapUnlock();
+
     if (status != ECT_STATUS_OK) {
         return status;
     }
