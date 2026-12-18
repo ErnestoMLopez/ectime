@@ -11,7 +11,7 @@ OBJS := $(SRCS:src/%.c=$(BUILD)/%.o)
 
 .PHONY: all lib test doc coverage clean
 
-all: lib test doc
+all: lib test coverage doc
 
 lib: $(BUILD)/lib$(NAME).a
 
