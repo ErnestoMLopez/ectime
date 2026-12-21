@@ -4,6 +4,7 @@
  *
  * @author Ernesto M. López (ernesto.lopez@ing.unlp.edu.ar)
  * @date 2026-11-20
+ * @ingroup ectime_time_scales
  */
 
 #ifdef __cplusplus

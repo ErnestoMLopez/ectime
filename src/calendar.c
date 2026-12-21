@@ -7,6 +7,7 @@
  *
  * @author Ernesto M. López (ernesto.lopez@ing.unlp.edu.ar)
  * @date 2026-12-10
+ * @ingroup ectime_calendar
  */
 
 #ifdef __cplusplus

@@ -27,6 +27,11 @@ extern "C" {
  * =======================================================================
  */
 
+/**
+ * @addtogroup ectime_model
+ * @{
+ */
+
 /** SI seconds in one hour. */
 #define ECT_SECONDS_PER_HOUR 3600
 
@@ -54,7 +59,12 @@ extern "C" {
 /** Picoseconds in one week. */
 #define ECT_PS_PER_WEEK (7ULL * ECT_PS_PER_DAY)
 
-/** Maximum number of entries in the global leap-second table. */
+/** @} */
+
+/**
+ * @brief Maximum number of entries in the global leap-second table.
+ * @ingroup ectime_leap
+ */
 #define ECT_LEAP_MAX_ENTRIES 32
 
 
@@ -65,6 +75,7 @@ extern "C" {
 
 /**
  * @brief Result codes of the public interface.
+ * @ingroup ectime_model
  */
 typedef enum ect_status {
     ECT_STATUS_OK = 0,            ///< The operation completed successfully.
@@ -81,6 +92,7 @@ typedef enum ect_status {
  *
  * @details A time scale identifier tells how to interpret the input or output fields that give a
  * time instant or epoch.
+ * @ingroup ectime_time_scales
  */
 typedef enum ect_time_scale {
     ECT_SCALE_TAI,   ///< International Atomic Time.
@@ -100,6 +112,7 @@ typedef enum ect_time_scale {
  * MJD 0 is 1858-11-17 00:00:00 TAI. psOfDay is the number of picoseconds since 00:00 TAI and is
  * always normalized to [0, ECT_PS_PER_DAY). If you set the fields directly, call
  * ::ectEpochNormalize.
+ * @ingroup ectime_epoch
  */
 typedef struct ect_epoch {
     int32_t mjd;       ///< TAI Modified Julian Day.
@@ -112,6 +125,7 @@ typedef struct ect_epoch {
  * @details A duration is a time interval. You can add it to an epoch or subtract it from an epoch.
  * The normalized form uses a floor day count. psOfDay is always in [0, ECT_PS_PER_DAY). Thus, -1 ps
  * is {-1, ECT_PS_PER_DAY - 1}.
+ * @ingroup ectime_duration
  */
 typedef struct ect_duration {
     int32_t days;      ///< Signed day count.
@@ -125,6 +139,7 @@ typedef struct ect_duration {
  * of the calendar. The year range permits optimized 32-bit algorithms. second can be 60 for a UTC
  * or GLOT leap second. The library validates each field when it creates an epoch from a calendar in
  * a given time scale.
+ * @ingroup ectime_calendar
  */
 typedef struct ect_calendar {
     int32_t year;         ///< Proleptic Gregorian year in [1, 9999].
@@ -144,6 +159,7 @@ typedef struct ect_calendar {
  * Julian Date. jd1 is 2400000.5 + MJD. jd2 is the fraction of the scale day. The resolution is
  * about 10 ps. For UTC and GLOT, jd2 uses the actual day length as its denominator. The day length
  * is 86399 s, 86400 s or 86401 s, and depends on the leap-second step in effect.
+ * @ingroup ectime_julian
  */
 typedef struct ect_julian_date {
     double jd1;  ///< Day part, 2400000.5 + MJD.
@@ -171,6 +187,7 @@ typedef struct ect_julian_date {
  * interoperability, convert to a TAI epoch and use the TAI epoch.
  *
  * @see ::ectGnssTimeFromEncodedWithRollovers ::ectGnssTimeFromEncodedBounded ::ectEpochFromGnssTime
+ * @ingroup ectime_gnss
  */
 typedef struct ect_gnss_time {
     ect_time_scale_t scale;  ///< GNSS time scale.
@@ -190,6 +207,7 @@ typedef struct ect_gnss_time {
  * current era at compile time.
  *
  * @see ::ectGnssRolloversFromReference
+ * @ingroup ectime_gnss
  */
 typedef struct ect_gnss_rollover {
     uint32_t gpst;  ///< Number of completed GPS 1024-week rollovers.
@@ -214,6 +232,7 @@ typedef struct ect_gnss_rollover {
  * locks. Not all conversions use the leap-second table, so not all conversions take the lock. Do
  * not use the API from interrupt service routines. The lock operations can block. The library
  * does not report a lock failure.
+ * @ingroup ectime_leap
  */
 typedef struct ect_leap_lock_ops {
     void (*lock)(void* user);    ///< Acquire the leap-table lock.
@@ -235,6 +254,11 @@ typedef struct ect_leap_lock_ops {
  */
 
 /**
+ * @addtogroup ectime_time_scales
+ * @{
+ */
+
+/**
  * @brief Tell if a time scale has leap seconds.
  *
  * @details ECT_SCALE_UTC and ECT_SCALE_GLOT have leap seconds. All other values do not.
@@ -243,6 +267,13 @@ typedef struct ect_leap_lock_ops {
  * @return 1 if the time scale has leap seconds, 0 otherwise
  */
 int ectIsLeapSecondsScale(const ect_time_scale_t scale);
+
+/** @} */
+
+/**
+ * @addtogroup ectime_calendar
+ * @{
+ */
 
 /**
  * @brief Tell if a year is a leap year in the proleptic Gregorian calendar.
@@ -270,6 +301,13 @@ uint8_t ectDaysInMonth(const int32_t year, const uint8_t month);
  * @return Day of year in [1, 366], or 0 if month or day is outside its valid range
  */
 uint16_t ectDayOfYear(const int32_t year, const uint8_t month, const uint8_t day);
+
+/** @} */
+
+/**
+ * @addtogroup ectime_leap
+ * @{
+ */
 
 /**
  * @brief Initialize the leap-second table and install optional lock hooks.
@@ -347,6 +385,13 @@ ect_status_t ectLeapAdd(const int32_t mjd, const uint32_t dat);
  * @retval ECT_STATUS_OK otherwise
  */
 ect_status_t ectLeapGetDeltaAtomicTime(const int32_t utcMjd, uint32_t* dat, uint32_t* lod);
+
+/** @} */
+
+/**
+ * @addtogroup ectime_duration
+ * @{
+ */
 
 /**
  * @brief Construct a normalized duration from a signed number of picoseconds.
@@ -465,6 +510,12 @@ ect_status_t ectDurationNeg(const ect_duration_t* duration, ect_duration_t* resu
  */
 ect_status_t ectDurationComp(const ect_duration_t* a, const ect_duration_t* b, int* result);
 
+/** @} */
+
+/**
+ * @addtogroup ectime_time_scales
+ * @{
+ */
 
 /**
  * @brief Construct an epoch from an MJD day and picoseconds of day in a time scale.
@@ -542,6 +593,13 @@ ect_status_t ectEpochToMjd(
         int32_t* mjd,
         uint64_t* psOfDay);
 
+/** @} */
+
+/**
+ * @addtogroup ectime_epoch
+ * @{
+ */
+
 /**
  * @brief Normalize an epoch in place.
  *
@@ -610,6 +668,13 @@ ectEpochDiff(const ect_epoch_t* minuend, const ect_epoch_t* subtrahend, ect_dura
  */
 ect_status_t ectEpochComp(const ect_epoch_t* a, const ect_epoch_t* b, int* result);
 
+/** @} */
+
+/**
+ * @addtogroup ectime_calendar
+ * @{
+ */
+
 /**
  * @brief Construct an epoch from calendar fields in a time scale.
  *
@@ -675,6 +740,13 @@ ect_status_t ectEpochToCalendar(
         const ect_time_scale_t scale,
         ect_calendar_t* calendar);
 
+/** @} */
+
+/**
+ * @addtogroup ectime_julian
+ * @{
+ */
+
 /**
  * @brief Construct an epoch from a two-part Julian Date in a time scale.
  *
@@ -734,6 +806,13 @@ ect_status_t ectEpochFromJulianDate(
  */
 ect_status_t
 ectEpochToJulianDate(const ect_epoch_t* epoch, const ect_time_scale_t scale, ect_julian_date_t* jd);
+
+/** @} */
+
+/**
+ * @addtogroup ectime_ut1
+ * @{
+ */
 
 /**
  * @brief Construct an epoch from calendar fields in the UT1 time scale with a known dUT1 offset.
@@ -837,6 +916,13 @@ ectEpochFromUt1JulianDate(const ect_julian_date_t* jd, const int64_t dut1Ps, ect
 ect_status_t
 ectEpochToUt1JulianDate(const ect_epoch_t* epoch, const int64_t dut1Ps, ect_julian_date_t* jd);
 
+/** @} */
+
+/**
+ * @addtogroup ectime_gnss
+ * @{
+ */
+
 /**
  * @brief Construct an epoch from an unambiguous GNSS time.
  *
@@ -915,9 +1001,9 @@ ect_status_t ectGnssTimeToGnssTime(
  *     fullEpoch = count * modulus + encodedEpoch
  *
  * For GLOT, encodedEpoch is the GLONASS day NT/NA in [1, 1461] and rollover->glot is the four-year
- * interval N4, which starts at 1. psOfEpoch is the elapsed time in the GLOT day, in the range of the
- * actual day length: 86399 s, 86400 s or 86401 s. Correct the encoded civil time of day for a leap
- * second before you convert it to elapsed time. The function calculates:
+ * interval N4, which starts at 1. psOfEpoch is the elapsed time in the GLOT day, in the range of
+ * the actual day length: 86399 s, 86400 s or 86401 s. Correct the encoded civil time of day for a
+ * leap second before you convert it to elapsed time. The function calculates:
  *
  *     fullEpoch = (N4 - 1) * 1461 + (NT - 1)
  *
@@ -1005,6 +1091,8 @@ ect_status_t ectGnssTimeFromEncodedBounded(
 ect_status_t ectGnssRolloversFromReference(
         const ect_epoch_t* reference,
         ect_gnss_rollover_t* rollovers);
+
+/** @} */
 
 #ifdef __cplusplus
 }

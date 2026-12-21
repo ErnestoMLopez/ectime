@@ -1,7 +1,8 @@
 /**
- * \file ectime.c
+ * @file ectime.c
  *
- * \brief Implementation of general ancillary interfaces.
+ * @brief Implementation of general ancillary interfaces.
+ * @ingroup ectime_api
  */
 
 #ifdef __cplusplus
