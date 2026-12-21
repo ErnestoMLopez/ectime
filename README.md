@@ -1,5 +1,8 @@
 # ectime
 
+[![CI](https://github.com/ErnestoMLopez/ectime/actions/workflows/ci.yml/badge.svg?branch=ci-github)](https://github.com/ErnestoMLopez/ectime/actions/workflows/ci.yml)
+[![Coverage](https://img.shields.io/endpoint?url=https://ernestomlopez.github.io/ectime/coverage/badge.json)](https://ernestomlopez.github.io/ectime/coverage/)
+
 `ectime` is a C library for precise time representation and conversion on embedded systems. 
 
 It provides 1 ps resolution segmented integer representation of time without dynamic memory allocation. It supports atomic, GNSS and UT1 time scales, with calendar civil representation (no time zone support).
