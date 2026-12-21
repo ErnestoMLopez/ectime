@@ -64,6 +64,11 @@ if(ENABLE_TESTS)
       COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_BINARY_DIR}/coverage
       COMMAND ${GCOVR_PROGRAM} -r ${CMAKE_SOURCE_DIR}
               --html --html-nested -o coverage/index.html
+              --json-summary-pretty --json-summary coverage/summary.json
+      COMMAND ${CMAKE_COMMAND}
+              -DSUMMARY_FILE=coverage/summary.json
+              -DOUTPUT_FILE=coverage/badge.json
+              -P ${CMAKE_SOURCE_DIR}/cmake/CoverageBadge.cmake
       WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
       DEPENDS ${LIB_NAME}_tests
       COMMENT "Generating coverage report from test coverage data"
