@@ -32,7 +32,7 @@ It provides 1 ps resolution segmented integer representation of time without dyn
 | `make test` | Builds and runs the test suite with sanitizers at `build/test`. |
 | `make coverage` | Runs the test suite with coverage and generates an HTML report at `build/coverage`. |
 | `make doc` | Generates the documentation at `doc`. |
-| `make all` | Runs `lib`, `test` and `doc`. |
+| `make all` | Runs `lib`, `test`, `coverage` and `doc`. |
 | `make clean` | Removes `build/` and `doc/`. |
 
 ### Example
