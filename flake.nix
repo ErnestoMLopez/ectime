@@ -19,7 +19,6 @@
           llvmPackages_23.clang-tools
           bear
           doxygen
-          graphviz
         ];
       };
 
@@ -31,7 +30,6 @@
           gtest
           gcovr
           doxygen
-          graphviz
         ];
       };
     };
