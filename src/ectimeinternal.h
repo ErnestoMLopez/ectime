@@ -168,6 +168,7 @@ ectEpochDiffUnchecked(const ect_epoch_t* later, const ect_epoch_t* earlier, ect_
  */
 int ectEpochCompUnchecked(const ect_epoch_t* a, const ect_epoch_t* b);
 
+#ifdef ECT_ENABLE_FEATURE_CALENDAR
 /**
  * @brief Validate calendar fields.
  *
@@ -195,7 +196,9 @@ ect_status_t ectCalendarToMjd(const ect_calendar_t* calendar, int32_t* mjd, uint
  */
 ect_status_t
 ectCalendarFromMjd(const int32_t mjd, const uint64_t psOfDay, ect_calendar_t* calendar);
+#endif
 
+#ifdef ECT_ENABLE_FEATURE_JULIAN
 /**
  * @brief Convert an MJD day and picoseconds of day to a two-part Julian Date.
  *
@@ -209,6 +212,7 @@ ect_status_t ectJulianFromMjd(const int32_t mjd, const uint64_t psOfDay, ect_jul
  * The fraction is rounded to the nearest picosecond in an 86400-second day.
  */
 ect_status_t ectJulianToMjd(const ect_julian_date_t* jd, int32_t* mjd, uint64_t* psOfDay);
+#endif
 
 /**
  * @brief Validate an unambiguous GNSS time.
@@ -304,6 +308,7 @@ ect_status_t ectTaiToUtc(
         uint32_t* dat,
         uint32_t* lod);
 
+#ifdef ECT_ENABLE_FEATURE_UT1
 /**
  * @brief Convert UT1 MJD plus picoseconds of day to absolute TAI.
  *
@@ -322,6 +327,7 @@ ectUt1ToTai(const int32_t ut1Mjd, const uint64_t ut1PsOfDay, int64_t dut1Ps, ect
  */
 ect_status_t
 ectTaiToUt1(const ect_epoch_t* tai, int64_t dut1Ps, int32_t* ut1Mjd, uint64_t* ut1PsOfDay);
+#endif
 
 /**
  * @brief Convert GLOT MJD plus picoseconds of day to an absolute TAI epoch.

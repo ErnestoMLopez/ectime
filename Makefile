@@ -4,7 +4,8 @@ CC      = $(PREFIX)gcc
 AR      = $(PREFIX)ar
 BUILD   := build
 DOC     := doc
-CFLAGS  += -std=c99 -Wall -Wextra -Wpedantic -g -Iinclude
+CFLAGS  += -std=c99 -Wall -Wextra -Wpedantic -g
+override CPPFLAGS += -Iinclude
 
 SRCS := $(wildcard src/*.c)
 OBJS := $(SRCS:src/%.c=$(BUILD)/%.o)
@@ -24,7 +25,7 @@ $(BUILD)/lib$(NAME).a: $(OBJS)
 
 $(BUILD)/%.o: src/%.c | $(BUILD)
 	@mkdir -p $(@D)
-	$(CC) $(CFLAGS) -MMD -MP -c $< -o $@
+	$(CC) $(CPPFLAGS) $(CFLAGS) -MMD -MP -c $< -o $@
 
 $(BUILD):
 	mkdir -p $(BUILD)

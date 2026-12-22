@@ -64,6 +64,24 @@
  * }
  * @endcode
  *
+ * @subsection usage_features Compile-time feature flags
+ *
+ * The calendar, Julian Date and UT1 modules are optional. Features are presence-only: define the
+ * corresponding flag before including `ectime/ectime.h` and compile the library with the same
+ * definition. An undefined flag disables the module and omits its types, declarations and symbols.
+ * Defining a flag to any value, including `0`, enables it:
+ *
+ * - `ECT_ENABLE_FEATURE_CALENDAR` enables the Gregorian calendar representation and conversions.
+ * - `ECT_ENABLE_FEATURE_JULIAN` enables the two-part Julian Date representation and conversions.
+ * - `ECT_ENABLE_FEATURE_UT1` enables UT1 conversions for the enabled representation. It requires
+ *   calendar, Julian Date or both. UT1 calendar functions require both UT1 and calendar; UT1 Julian
+ *   Date functions require both UT1 and Julian Date.
+ *
+ * The base configuration always contains epochs, durations, the leap-second table, GNSS time and
+ * conversions between MJD with picoseconds and every time scale except UT1. CMake exposes the
+ * matching cache options and publishes enabled definitions to consumers. The test suite always
+ * builds and links an all-features copy of the library.
+ *
  * Always check the returned `ect_status_t` before using an output value. The project README gives
  * a complete build and usage quick start.
  *
@@ -219,7 +237,8 @@
  * @details
  * `ect_calendar_t` contains a proleptic Gregorian date and time. The caller selects the time scale
  * when converting between a calendar and an epoch. The supported calendar years are 1 through 9999.
- * UTC and GLOT calendars can represent a positive leap second.
+ * UTC and GLOT calendars can represent a positive leap second. This topic is available when
+ * `ECT_ENABLE_FEATURE_CALENDAR` is defined.
  *
  * @par Implementation notes
  * - The date algorithms are adapted from Howard Hinnant's integer civil-date algorithms. The
@@ -247,7 +266,8 @@
  * @details
  * `ect_julian_date_t` uses the SOFA-compatible split `jd1 = 2400000.5 + MJD` and `jd2` as the
  * fraction of the day. Use the same convention when exchanging values with SOFA routines. Julian
- * Date is the only time/date format that uses floating-point arithmetic.
+ * Date is the only time/date format that uses floating-point arithmetic. This topic is available
+ * when `ECT_ENABLE_FEATURE_JULIAN` is defined.
  *
  * @par Implementation notes
  * - The conversion normalizes the sum of `jd1` and `jd2`, rounds the day fraction to the nearest
@@ -315,7 +335,9 @@
  * UT1 is related to UTC by the observed offset dUT1 = UT1 - UTC. The library does not calculate
  * dUT1; the caller supplies it in picoseconds. UT1 values are converted through UTC and then TAI.
  * The UT1-specific functions cover calendars and Julian Dates because those are the exposed UT1
- * representations.
+ * representations. This topic requires `ECT_ENABLE_FEATURE_UT1` to be defined and at least one of
+ * the calendar or Julian Date features. UT1 calendar functions require the calendar feature; UT1
+ * Julian Date functions require the Julian Date feature.
  *
  * @par Implementation notes
  * - UT1 calendar input cannot contain a leap second. The function rejects `second == 60`.

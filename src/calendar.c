@@ -10,6 +10,8 @@
  * @ingroup ectime_calendar
  */
 
+#ifdef ECT_ENABLE_FEATURE_CALENDAR
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -510,7 +512,11 @@ ect_status_t ectEpochFromCalendar(
     }
 }
 
-
 #ifdef __cplusplus
 }
+#endif
+
+#else
+/* ISO C requires a non-empty translation unit. */
+typedef int ect_calendar_feature_disabled_t;
 #endif

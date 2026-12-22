@@ -75,6 +75,8 @@ int ectIsLeapSecondsScale(const ect_time_scale_t scale)
     }
 }
 
+#ifdef ECT_ENABLE_FEATURE_CALENDAR
+
 int ectIsLeapYear(const int32_t year)
 {
     /* Drepper-Neri-Schneider implementation of the Gregorian leap year rule. */
@@ -112,6 +114,8 @@ uint16_t ectDayOfYear(const int32_t year, const uint8_t month, const uint8_t day
 
     return dayOfYear;
 }
+
+#endif
 
 #ifdef __cplusplus
 }
