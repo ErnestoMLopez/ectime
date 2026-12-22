@@ -10,6 +10,25 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(ENABLE_TESTS "Build Google Test suite" OFF)
 option(ENABLE_SANITIZERS "Sanitize tests" OFF)
+option(ECT_ENABLE_FEATURE_CALENDAR "Enable Gregorian calendar conversions" OFF)
+option(ECT_ENABLE_FEATURE_JULIAN "Enable Julian Date conversions" OFF)
+option(ECT_ENABLE_FEATURE_UT1 "Enable UT1 conversions" OFF)
+
+if(ECT_ENABLE_FEATURE_UT1 AND NOT (ECT_ENABLE_FEATURE_CALENDAR OR ECT_ENABLE_FEATURE_JULIAN))
+  message(FATAL_ERROR
+    "ECT_ENABLE_FEATURE_UT1 requires ECT_ENABLE_FEATURE_CALENDAR or ECT_ENABLE_FEATURE_JULIAN")
+endif()
+
+set(ECT_FEATURE_DEFINITIONS)
+if(ECT_ENABLE_FEATURE_CALENDAR)
+  list(APPEND ECT_FEATURE_DEFINITIONS ECT_ENABLE_FEATURE_CALENDAR)
+endif()
+if(ECT_ENABLE_FEATURE_JULIAN)
+  list(APPEND ECT_FEATURE_DEFINITIONS ECT_ENABLE_FEATURE_JULIAN)
+endif()
+if(ECT_ENABLE_FEATURE_UT1)
+  list(APPEND ECT_FEATURE_DEFINITIONS ECT_ENABLE_FEATURE_UT1)
+endif()
 
 include(CMakeDependentOption)
 cmake_dependent_option(ENABLE_COVERAGE "Add coverage instrumentation" ON "ENABLE_TESTS;NOT ENABLE_SANITIZERS" OFF)
@@ -35,15 +54,24 @@ file(GLOB LIB_SOURCES CONFIGURE_DEPENDS src/*.c)
 add_library(${LIB_NAME} STATIC ${LIB_SOURCES})
 target_include_directories(${LIB_NAME} PUBLIC include)
 target_compile_options(${LIB_NAME} PRIVATE ${LIB_CFLAGS} ${COVERAGE_FLAGS})
+target_compile_definitions(${LIB_NAME} PUBLIC ${ECT_FEATURE_DEFINITIONS})
 
 if(ENABLE_TESTS)
   enable_testing()
   find_package(GTest REQUIRED)
 
+  add_library(${LIB_NAME}_all_features STATIC ${LIB_SOURCES})
+  target_include_directories(${LIB_NAME}_all_features PUBLIC include)
+  target_compile_options(${LIB_NAME}_all_features PRIVATE ${LIB_CFLAGS} ${COVERAGE_FLAGS})
+  target_compile_definitions(${LIB_NAME}_all_features PUBLIC
+    ECT_ENABLE_FEATURE_CALENDAR
+    ECT_ENABLE_FEATURE_JULIAN
+    ECT_ENABLE_FEATURE_UT1)
+
   file(GLOB TEST_SOURCES CONFIGURE_DEPENDS test/*.cpp)
   add_executable(${LIB_NAME}_tests ${TEST_SOURCES})
   target_link_libraries(${LIB_NAME}_tests PRIVATE
-    ${LIB_NAME} GTest::gtest_main)
+    ${LIB_NAME}_all_features GTest::gtest_main)
   target_compile_options(${LIB_NAME}_tests PRIVATE
       ${LIB_CFLAGS} ${SANITIZE_FLAGS} -D_FORTIFY_SOURCE=0)
   target_link_options(${LIB_NAME}_tests PRIVATE ${SANITIZE_FLAGS} ${COVERAGE_FLAGS})

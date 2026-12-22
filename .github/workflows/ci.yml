@@ -63,6 +63,44 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+  features:
+    name: Build feature configurations
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@v32
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+
+      - name: Restore Nix store
+        uses: nix-community/cache-nix-action@v7
+        with:
+          primary-key: nix-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}
+          restore-prefixes-first-match: nix-${{ runner.os }}-
+          save: false
+          purge: false
+
+      - name: Build feature configurations
+        run: |
+          nix develop .#ci --command bash -euo pipefail -c '
+            cmake -S . -B build-feature-base
+            cmake --build build-feature-base --target ectime
+            cmake -S . -B build-feature-calendar -DECT_ENABLE_FEATURE_CALENDAR=ON
+            cmake --build build-feature-calendar --target ectime
+            cmake -S . -B build-feature-julian -DECT_ENABLE_FEATURE_JULIAN=ON
+            cmake --build build-feature-julian --target ectime
+            cmake -S . -B build-feature-ut1-calendar -DECT_ENABLE_FEATURE_CALENDAR=ON -DECT_ENABLE_FEATURE_UT1=ON
+            cmake --build build-feature-ut1-calendar --target ectime
+            cmake -S . -B build-feature-ut1-julian -DECT_ENABLE_FEATURE_JULIAN=ON -DECT_ENABLE_FEATURE_UT1=ON
+            cmake --build build-feature-ut1-julian --target ectime
+            cmake -S . -B build-feature-all -DECT_ENABLE_FEATURE_CALENDAR=ON -DECT_ENABLE_FEATURE_JULIAN=ON -DECT_ENABLE_FEATURE_UT1=ON
+            cmake --build build-feature-all --target ectime
+          '
+
   test:
     name: Run tests and generate coverage
     needs: build

@@ -31,12 +31,32 @@ It provides 1 ps resolution segmented integer representation of time without dyn
 
 | Command | Result |
 |---|---|
-| `make lib` | Builds the static library at `build/libectime.a` using the C toolchain only. |
-| `make test` | Builds and runs the test suite with sanitizers at `build/test`. |
-| `make coverage` | Runs the test suite with coverage and generates an HTML report at `build/coverage`. |
+| `make lib` | Builds the base static library at `build/libectime.a` using the C toolchain only. |
+| `make test` | Builds and runs the full-feature test suite with sanitizers at `build/test`. |
+| `make coverage` | Runs the full-feature test suite with coverage and generates an HTML report at `build/coverage`. |
 | `make doc` | Generates the documentation at `doc`. |
 | `make all` | Runs `lib`, `test`, `coverage` and `doc`. |
 | `make clean` | Removes `build/` and `doc/`. |
+
+### Feature flags
+
+Optional modules are disabled by default. The base library includes all non-UT1 time scales, the leap-second table and MJD with picosecond conversions.
+
+| Feature | Adds | Requires |
+|---|---|---|
+| `ECT_ENABLE_FEATURE_CALENDAR` | Gregorian calendar type and conversions | — |
+| `ECT_ENABLE_FEATURE_JULIAN` | Julian Date type and conversions | — |
+| `ECT_ENABLE_FEATURE_UT1` | UT1 conversions for the enabled calendar and/or Julian Date representation | Calendar or Julian Date |
+
+Features are presence-only: define a flag to enable it and omit it to disable it. With CMake, use the matching cache options; the library publishes enabled definitions to consumers. With Make, pass the definitions in `CPPFLAGS`:
+
+```sh
+make lib CPPFLAGS="-DECT_ENABLE_FEATURE_CALENDAR"
+gcc -std=c99 -DECT_ENABLE_FEATURE_CALENDAR \
+    -Iinclude example.c build/libectime.a -o example
+```
+
+To create a UT1-only calendar configuration with CMake, set `-DECT_ENABLE_FEATURE_CALENDAR=ON -DECT_ENABLE_FEATURE_UT1=ON`. Enabling UT1 without calendar or Julian Date is a configuration error.
 
 ### Example
 
@@ -78,7 +98,8 @@ int main(void)
 }
 ```
 
-Build the library first with `make lib`, then compile the example with:
+This example needs the calendar feature. Build the library with that feature enabled, then compile
+the example with the same definition:
 
 ```sh
 gcc -std=c99 -Iinclude example.c build/libectime.a -o example

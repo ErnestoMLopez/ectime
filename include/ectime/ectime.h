@@ -59,6 +59,38 @@ extern "C" {
 /** Picoseconds in one week. */
 #define ECT_PS_PER_WEEK (7ULL * ECT_PS_PER_DAY)
 
+/**
+ * @def ECT_ENABLE_FEATURE_CALENDAR
+ * @brief Compile-time switch for Gregorian calendar types and conversions.
+ *
+ * Define this macro before including this header to enable the calendar representation and its
+ * conversion functions. When it is not defined, the types and functions are omitted from the public
+ * interface and the library.
+ */
+
+/**
+ * @def ECT_ENABLE_FEATURE_JULIAN
+ * @brief Compile-time switch for two-part Julian Date types and conversions.
+ *
+ * Define this macro before including this header to enable the Julian Date representation and its
+ * conversion functions. When it is not defined, the types and functions are omitted from the public
+ * interface and the library.
+ */
+
+/**
+ * @def ECT_ENABLE_FEATURE_UT1
+ * @brief Compile-time switch for UT1 conversion functions.
+ *
+ * Define this macro before including this header to enable UT1 conversions. UT1 requires either the
+ * calendar or the Julian Date feature, or both. The enabled representation selects the available
+ * UT1 functions.
+ */
+
+#if defined(ECT_ENABLE_FEATURE_UT1) && !defined(ECT_ENABLE_FEATURE_CALENDAR) \
+        && !defined(ECT_ENABLE_FEATURE_JULIAN)
+#error "ECT_ENABLE_FEATURE_UT1 requires ECT_ENABLE_FEATURE_CALENDAR or ECT_ENABLE_FEATURE_JULIAN"
+#endif
+
 /** @} */
 
 /**
@@ -132,6 +164,7 @@ typedef struct ect_duration {
     uint64_t psOfDay;  ///< Picoseconds from the start of the day.
 } ect_duration_t;
 
+#ifdef ECT_ENABLE_FEATURE_CALENDAR
 /**
  * @brief Civil Gregorian calendar date and time.
  *
@@ -150,7 +183,9 @@ typedef struct ect_calendar {
     uint8_t second;       ///< Second in [0, 59], or 60 for a leap second.
     uint64_t psOfSecond;  ///< Picoseconds in the second, in [0, ECT_PS_PER_SECOND).
 } ect_calendar_t;
+#endif
 
+#ifdef ECT_ENABLE_FEATURE_JULIAN
 /**
  * @brief Two-part Julian Date.
  *
@@ -165,6 +200,7 @@ typedef struct ect_julian_date {
     double jd1;  ///< Day part, 2400000.5 + MJD.
     double jd2;  ///< Fraction of day in [0, 1).
 } ect_julian_date_t;
+#endif
 
 /**
  * @brief Unambiguous GNSS time.
@@ -270,6 +306,7 @@ int ectIsLeapSecondsScale(const ect_time_scale_t scale);
 
 /** @} */
 
+#ifdef ECT_ENABLE_FEATURE_CALENDAR
 /**
  * @addtogroup ectime_calendar
  * @{
@@ -303,6 +340,7 @@ uint8_t ectDaysInMonth(const int32_t year, const uint8_t month);
 uint16_t ectDayOfYear(const int32_t year, const uint8_t month, const uint8_t day);
 
 /** @} */
+#endif
 
 /**
  * @addtogroup ectime_leap
@@ -670,6 +708,7 @@ ect_status_t ectEpochComp(const ect_epoch_t* a, const ect_epoch_t* b, int* resul
 
 /** @} */
 
+#ifdef ECT_ENABLE_FEATURE_CALENDAR
 /**
  * @addtogroup ectime_calendar
  * @{
@@ -741,7 +780,9 @@ ect_status_t ectEpochToCalendar(
         ect_calendar_t* calendar);
 
 /** @} */
+#endif
 
+#ifdef ECT_ENABLE_FEATURE_JULIAN
 /**
  * @addtogroup ectime_julian
  * @{
@@ -808,12 +849,15 @@ ect_status_t
 ectEpochToJulianDate(const ect_epoch_t* epoch, const ect_time_scale_t scale, ect_julian_date_t* jd);
 
 /** @} */
+#endif
 
+#ifdef ECT_ENABLE_FEATURE_UT1
 /**
  * @addtogroup ectime_ut1
  * @{
  */
 
+#ifdef ECT_ENABLE_FEATURE_CALENDAR
 /**
  * @brief Construct an epoch from calendar fields in the UT1 time scale with a known dUT1 offset.
  *
@@ -862,7 +906,9 @@ ectEpochFromUt1Calendar(const ect_calendar_t* calendar, const int64_t dut1Ps, ec
  */
 ect_status_t
 ectEpochToUt1Calendar(const ect_epoch_t* epoch, const int64_t dut1Ps, ect_calendar_t* calendar);
+#endif
 
+#ifdef ECT_ENABLE_FEATURE_JULIAN
 /**
  * @brief Construct an epoch from a two-part Julian Date in the UT1 time scale.
  *
@@ -915,8 +961,10 @@ ectEpochFromUt1JulianDate(const ect_julian_date_t* jd, const int64_t dut1Ps, ect
  */
 ect_status_t
 ectEpochToUt1JulianDate(const ect_epoch_t* epoch, const int64_t dut1Ps, ect_julian_date_t* jd);
+#endif
 
 /** @} */
+#endif
 
 /**
  * @addtogroup ectime_gnss

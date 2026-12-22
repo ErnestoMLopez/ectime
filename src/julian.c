@@ -7,6 +7,8 @@
  * @ingroup ectime_julian
  */
 
+#ifdef ECT_ENABLE_FEATURE_JULIAN
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -263,4 +265,9 @@ ectEpochToJulianDate(const ect_epoch_t* epoch, const ect_time_scale_t scale, ect
 
 #ifdef __cplusplus
 }
+#endif
+
+#else
+/* ISO C requires a non-empty translation unit. */
+typedef int ect_julian_feature_disabled_t;
 #endif

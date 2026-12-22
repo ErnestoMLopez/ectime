@@ -11,6 +11,8 @@
  * @ingroup ectime_ut1
  */
 
+#ifdef ECT_ENABLE_FEATURE_UT1
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -154,6 +156,8 @@ ectUt1ToTai(const int32_t ut1Mjd, const uint64_t ut1PsOfDay, int64_t dut1Ps, ect
  * [PUBLIC INTERFACE FUNCTIONS DEFINITION]
  * =======================================================================
  */
+
+#ifdef ECT_ENABLE_FEATURE_CALENDAR
 ect_status_t
 ectEpochFromUt1Calendar(const ect_calendar_t* calendar, const int64_t dut1Ps, ect_epoch_t* epoch)
 {
@@ -201,7 +205,9 @@ ectEpochToUt1Calendar(const ect_epoch_t* epoch, const int64_t dut1Ps, ect_calend
 
     return ectCalendarFromMjd(ut1Mjd, ut1PsOfDay, calendar);
 }
+#endif
 
+#ifdef ECT_ENABLE_FEATURE_JULIAN
 ect_status_t
 ectEpochFromUt1JulianDate(const ect_julian_date_t* jd, const int64_t dut1Ps, ect_epoch_t* epoch)
 {
@@ -244,7 +250,13 @@ ectEpochToUt1JulianDate(const ect_epoch_t* epoch, const int64_t dut1Ps, ect_juli
 
     return ectJulianFromMjd(ut1Mjd, ut1PsOfDay, jd);
 }
+#endif
 
 #ifdef __cplusplus
 }
+#endif
+
+#else
+/* ISO C requires a non-empty translation unit. */
+typedef int ect_ut1_feature_disabled_t;
 #endif
