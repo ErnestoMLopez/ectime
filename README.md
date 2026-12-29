@@ -25,18 +25,27 @@ It provides 1 ps resolution segmented integer representation of time without dyn
 - C99 compiler and GNU Make to build the library.
 - CMake 3.29 or later and Google Test to build and run the tests.
 - gcovr for coverage reports.
-- Doxygen and Graphviz to build the documentation.
+- Doxygen to build the documentation.
 
 ### Build targets
 
 | Command | Result |
 |---|---|
-| `make lib` | Builds the base static library at `build/libectime.a` using the C toolchain only. |
+| `make lib` | Builds the base static library at `build/lib` using the C toolchain. |
 | `make test` | Builds and runs the full-feature test suite with sanitizers at `build/test`. |
 | `make coverage` | Runs the full-feature test suite with coverage and generates an HTML report at `build/coverage`. |
 | `make doc` | Generates the documentation at `doc`. |
 | `make all` | Runs `lib`, `test`, `coverage` and `doc`. |
 | `make clean` | Removes `build/` and `doc/`. |
+
+### Using as a submodule
+
+Build the library from the parent Makefile with its toolchain variables exported:
+
+- `ARCH` selects the output directory to keep cross-compiled objects separated and defaults to `x86`.
+- `CC`, `AR` and `CFLAGS` can be supplied by the caller. If they are not provided they default to gcc, ar and C99 and warnings flags, respectively.
+
+Use `vendor/ectime/build/lib/$(ARCH)/libectime.a` and `vendor/ectime/include` when compiling and linking the parent application. The `test`, `coverage` and `doc` targets are standalone development targets and do not forward the parent toolchain to CMake.
 
 ### Feature flags
 
@@ -53,7 +62,7 @@ Features are presence-only: define a flag to enable it and omit it to disable it
 ```sh
 make lib CPPFLAGS="-DECT_ENABLE_FEATURE_CALENDAR"
 gcc -std=c99 -DECT_ENABLE_FEATURE_CALENDAR \
-    -Iinclude example.c build/libectime.a -o example
+    -Iinclude example.c build/lib/x86/libectime.a -o example
 ```
 
 To create a UT1-only calendar configuration with CMake, set `-DECT_ENABLE_FEATURE_CALENDAR=ON -DECT_ENABLE_FEATURE_UT1=ON`. Enabling UT1 without calendar or Julian Date is a configuration error.
@@ -102,7 +111,7 @@ This example needs the calendar feature. Build the library with that feature ena
 the example with the same definition:
 
 ```sh
-gcc -std=c99 -Iinclude example.c build/libectime.a -o example
+gcc -std=c99 -Iinclude example.c build/lib/x86/libectime.a -o example
 ```
 
 ## Core concepts
