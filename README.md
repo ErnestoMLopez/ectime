@@ -25,38 +25,51 @@ It provides 1 ps resolution segmented integer representation of time without dyn
 - C99 compiler and GNU Make to build the library.
 - CMake 3.29 or later and Google Test to build and run the tests.
 - gcovr for coverage reports.
-- Doxygen and Graphviz to build the documentation.
+- Doxygen to build the documentation.
 
 ### Build targets
 
 | Command | Result |
 |---|---|
-| `make lib` | Builds the base static library at `build/libectime.a` using the C toolchain only. |
+| `make lib` | Builds the base static library at `build/lib/$(ARCH)/libectime.a` using the C toolchain. |
 | `make test` | Builds and runs the full-feature test suite with sanitizers at `build/test`. |
 | `make coverage` | Runs the full-feature test suite with coverage and generates an HTML report at `build/coverage`. |
 | `make doc` | Generates the documentation at `doc`. |
 | `make all` | Runs `lib`, `test`, `coverage` and `doc`. |
 | `make clean` | Removes `build/` and `doc/`. |
 
+### Using as a submodule
+
+Build the library from the parent Makefile with its toolchain variables exported:
+
+```make
+CC       := clang
+ECT_PATH := vendor/ectime
+ARCH     := sparc
+
+export CC
+
+$(ECT_PATH)/build/lib/$(ARCH)/libectime.a:
+	$(MAKE) ARCH=$(ARCH) FEATURES="CALENDAR UT1" -C $(ECT_PATH) lib
+```
+
+- `ARCH` selects the output directory to keep cross-compiled objects separated and defaults to `x86`.
+- `CC`, `AR` and `CFLAGS` can be supplied by the caller. If they are not provided, Make uses the system C compiler and archiver with warning and debug flags, while the library is always compiled as C99.
+- `FEATURES` optionally lists enabled features as uppercase names separated by spaces.
+
+Use `$(ECT_PATH)/build/lib/$(ARCH)/libectime.a`, `$(ECT_PATH)/include` and `$(ECT_PATH)/build/include/$(ARCH)` when compiling and linking the parent application. The generated header under `build/include/$(ARCH)` records the enabled features and is included by the public header, so the parent does not need to define any feature macros. The `test`, `coverage` and `doc` targets are standalone development targets and do not forward the parent toolchain to CMake.
+
 ### Feature flags
 
 Optional modules are disabled by default. The base library includes all non-UT1 time scales, the leap-second table and MJD with picosecond conversions.
 
-| Feature | Adds | Requires |
+| `FEATURES` value | Adds | Requires |
 |---|---|---|
-| `ECT_ENABLE_FEATURE_CALENDAR` | Gregorian calendar type and conversions | — |
-| `ECT_ENABLE_FEATURE_JULIAN` | Julian Date type and conversions | — |
-| `ECT_ENABLE_FEATURE_UT1` | UT1 conversions for the enabled calendar and/or Julian Date representation | Calendar or Julian Date |
+| `CALENDAR` | Gregorian calendar type and conversions | — |
+| `JULIAN` | Julian Date type and conversions | — |
+| `UT1` | UT1 conversions for the enabled representation(s) | `CALENDAR` or `JULIAN` |
 
-Features are presence-only: define a flag to enable it and omit it to disable it. With CMake, use the matching cache options; the library publishes enabled definitions to consumers. With Make, pass the definitions in `CPPFLAGS`:
-
-```sh
-make lib CPPFLAGS="-DECT_ENABLE_FEATURE_CALENDAR"
-gcc -std=c99 -DECT_ENABLE_FEATURE_CALENDAR \
-    -Iinclude example.c build/libectime.a -o example
-```
-
-To create a UT1-only calendar configuration with CMake, set `-DECT_ENABLE_FEATURE_CALENDAR=ON -DECT_ENABLE_FEATURE_UT1=ON`. Enabling UT1 without calendar or Julian Date is a configuration error.
+With Make, enable features with `FEATURES`. With CMake, use the matching `ECT_ENABLE_FEATURE_*` options. In both cases the generated `ectimeconfig.h` records the selection for consumers.
 
 ### Example
 
@@ -74,6 +87,8 @@ int main(void)
     ect_epoch_t later;
     ect_gnss_time_t gps;
 
+    const ect_duration_t twoHours = ectDurationFromPs(2LL * (int64_t)ECT_PS_PER_HOUR);
+
     if (ectLeapInit(NULL) != ECT_STATUS_OK) {
         return 1;
     }
@@ -81,8 +96,6 @@ int main(void)
     if (ectEpochFromCalendar(&utc, ECT_SCALE_UTC, &epoch) != ECT_STATUS_OK) {
         return 1;
     }
-
-    const ect_duration_t twoHours = ectDurationFromPs(2LL * (int64_t)ECT_PS_PER_HOUR);
 
     if (ectEpochAdd(&epoch, &twoHours, &later) != ECT_STATUS_OK) {
         return 1;
@@ -92,17 +105,25 @@ int main(void)
         return 1;
     }
 
-    printf("GPST week %u, elapsed ps %llu\n",
-           gps.epoch, (unsigned long long)gps.psOfEpoch);
+    printf("GPST week %u, elapsed ps %llu\n", gps.epoch, gps.psOfEpoch);
+
     return 0;
 }
 ```
 
 This example needs the calendar feature. Build the library with that feature enabled, then compile
-the example with the same definition:
+the example against its generated configuration. With Make, pass the enabled names in `FEATURES`:
 
 ```sh
-gcc -std=c99 -Iinclude example.c build/libectime.a -o example
+make lib FEATURES="CALENDAR"
+gcc -Iinclude -Ibuild/include/x86 example.c build/lib/x86/libectime.a -o example
+```
+
+With CMake, use the matching cache options to build the library. The library exposes the generated configuration directory to consumers:
+
+```sh
+cmake -S . -B build -DECT_ENABLE_FEATURE_CALENDAR=ON
+cmake --build build
 ```
 
 ## Core concepts
@@ -135,6 +156,7 @@ Rows are the time scale; columns are the representation. A marked cell is suppor
 - `—`: not provided. Convert through a TAI epoch or another supported representation.
 - GNSS time (`ect_gnss_time_t`) only represents GNSS scales. It does not represent TAI, TT, UTC or UT1.
 - There is no public UT1 MJD conversion. The generic scale functions reject `ECT_SCALE_UT1` with `ECT_STATUS_UNSUPPORTED_SCALE`; use the UT1-specific functions.
+- Calendar, Julian Date and UT1 conversions are available only when the corresponding `FEATURES` are enabled; otherwise their declarations and implementations are omitted.
 
 All conversions use `ect_epoch_t` as the intermediate TAI value. Convert the source representation to a TAI epoch, then convert that epoch to the target representation.
 

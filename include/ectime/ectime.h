@@ -9,6 +9,8 @@
 #ifndef ECTIME_H_
 #define ECTIME_H_
 
+#include <ectime/ectimeconfig.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -63,27 +65,28 @@ extern "C" {
  * @def ECT_ENABLE_FEATURE_CALENDAR
  * @brief Compile-time switch for Gregorian calendar types and conversions.
  *
- * Define this macro before including this header to enable the calendar representation and its
- * conversion functions. When it is not defined, the types and functions are omitted from the public
- * interface and the library.
+ * The generated configuration header defines this macro when the calendar representation and its
+ * conversion functions are enabled. When it is not defined, the types and functions are omitted
+ * from the public interface and the library. Applications must not define this macro directly.
  */
 
 /**
  * @def ECT_ENABLE_FEATURE_JULIAN
  * @brief Compile-time switch for two-part Julian Date types and conversions.
  *
- * Define this macro before including this header to enable the Julian Date representation and its
- * conversion functions. When it is not defined, the types and functions are omitted from the public
- * interface and the library.
+ * The generated configuration header defines this macro when the Julian Date representation and
+ * its conversion functions are enabled. When it is not defined, the types and functions are
+ * omitted from the public interface and the library. Applications must not define this macro
+ * directly.
  */
 
 /**
  * @def ECT_ENABLE_FEATURE_UT1
  * @brief Compile-time switch for UT1 conversion functions.
  *
- * Define this macro before including this header to enable UT1 conversions. UT1 requires either the
- * calendar or the Julian Date feature, or both. The enabled representation selects the available
- * UT1 functions.
+ * The generated configuration header defines this macro when UT1 conversions are enabled. UT1
+ * requires either the calendar or the Julian Date feature, or both. The enabled representation
+ * selects the available UT1 functions. Applications must not define this macro directly.
  */
 
 #if defined(ECT_ENABLE_FEATURE_UT1) && !defined(ECT_ENABLE_FEATURE_CALENDAR) \
