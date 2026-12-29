@@ -7,18 +7,22 @@ CONFIG_PATH ?= $(BUILD_PATH)/include/$(ARCH)
 DOC_PATH    := doc
 
 FEATURES ?=
-VALID_FEATURES := CALENDAR JULIAN UT1
+OPTIONAL_FEATURES := CALENDAR JULIAN UT1 GNSS
+VALID_FEATURES := ALL $(OPTIONAL_FEATURES)
 UNKNOWN_FEATURES := $(filter-out $(VALID_FEATURES),$(FEATURES))
 ifneq ($(UNKNOWN_FEATURES),)
 $(error Unknown FEATURES: $(UNKNOWN_FEATURES); expected one or more of: $(VALID_FEATURES))
 endif
-ifeq ($(filter UT1,$(FEATURES)),UT1)
-ifeq ($(filter CALENDAR JULIAN,$(FEATURES)),)
+
+ENABLED_FEATURES := $(if $(filter ALL,$(FEATURES)),$(OPTIONAL_FEATURES),$(FEATURES))
+
+ifeq ($(filter UT1,$(ENABLED_FEATURES)),UT1)
+ifeq ($(filter CALENDAR JULIAN,$(ENABLED_FEATURES)),)
 $(error FEATURES=UT1 requires CALENDAR or JULIAN)
 endif
 endif
 
-ECT_FEATURE_CPPFLAGS := $(foreach feature,$(FEATURES),-DECT_ENABLE_FEATURE_$(feature))
+ECT_FEATURE_CPPFLAGS := $(foreach feature,$(ENABLED_FEATURES),-DECT_ENABLE_FEATURE_$(feature))
 
 CC ?= gcc
 AR ?= ar
@@ -57,9 +61,10 @@ $(CONFIG): FORCE
 			echo "#undef $$2"; \
 			if [ "$$1" = 1 ]; then echo "#define $$2"; fi; \
 		}; \
-		emit $(if $(filter CALENDAR,$(FEATURES)),1,0) ECT_ENABLE_FEATURE_CALENDAR; \
-		emit $(if $(filter JULIAN,$(FEATURES)),1,0) ECT_ENABLE_FEATURE_JULIAN; \
-		emit $(if $(filter UT1,$(FEATURES)),1,0) ECT_ENABLE_FEATURE_UT1; \
+		emit $(if $(filter CALENDAR,$(ENABLED_FEATURES)),1,0) ECT_ENABLE_FEATURE_CALENDAR; \
+		emit $(if $(filter JULIAN,$(ENABLED_FEATURES)),1,0) ECT_ENABLE_FEATURE_JULIAN; \
+		emit $(if $(filter UT1,$(ENABLED_FEATURES)),1,0) ECT_ENABLE_FEATURE_UT1; \
+		emit $(if $(filter GNSS,$(ENABLED_FEATURES)),1,0) ECT_ENABLE_FEATURE_GNSS; \
 		echo ''; \
 		echo '#endif'; \
 	} > $@.tmp; \

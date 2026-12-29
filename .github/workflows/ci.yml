@@ -93,11 +93,17 @@ jobs:
             cmake --build build-feature-calendar --target ectime
             cmake -S . -B build-feature-julian -DECT_ENABLE_FEATURE_JULIAN=ON
             cmake --build build-feature-julian --target ectime
+            cmake -S . -B build-feature-gnss -DECT_ENABLE_FEATURE_GNSS=ON
+            cmake --build build-feature-gnss --target ectime
+            cmake -S . -B build-feature-calendar-gnss -DECT_ENABLE_FEATURE_CALENDAR=ON -DECT_ENABLE_FEATURE_GNSS=ON
+            cmake --build build-feature-calendar-gnss --target ectime
+            cmake -S . -B build-feature-julian-gnss -DECT_ENABLE_FEATURE_JULIAN=ON -DECT_ENABLE_FEATURE_GNSS=ON
+            cmake --build build-feature-julian-gnss --target ectime
             cmake -S . -B build-feature-ut1-calendar -DECT_ENABLE_FEATURE_CALENDAR=ON -DECT_ENABLE_FEATURE_UT1=ON
             cmake --build build-feature-ut1-calendar --target ectime
             cmake -S . -B build-feature-ut1-julian -DECT_ENABLE_FEATURE_JULIAN=ON -DECT_ENABLE_FEATURE_UT1=ON
             cmake --build build-feature-ut1-julian --target ectime
-            cmake -S . -B build-feature-all -DECT_ENABLE_FEATURE_CALENDAR=ON -DECT_ENABLE_FEATURE_JULIAN=ON -DECT_ENABLE_FEATURE_UT1=ON
+            cmake -S . -B build-feature-all -DECT_ENABLE_FEATURE_CALENDAR=ON -DECT_ENABLE_FEATURE_JULIAN=ON -DECT_ENABLE_FEATURE_UT1=ON -DECT_ENABLE_FEATURE_GNSS=ON
             cmake --build build-feature-all --target ectime
           '
 

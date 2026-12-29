@@ -7,6 +7,8 @@
  * @ingroup ectime_gnss
  */
 
+#ifdef ECT_ENABLE_FEATURE_GNSS
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -619,4 +621,9 @@ ect_status_t ectGnssRolloversFromReference(
 
 #ifdef __cplusplus
 }
+#endif
+
+#else
+/* ISO C requires a non-empty translation unit. */
+typedef int ect_gnss_feature_disabled_t;
 #endif

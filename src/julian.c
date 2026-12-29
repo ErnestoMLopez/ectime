@@ -195,6 +195,7 @@ ect_status_t ectEpochFromJulianDate(
         }
         psOfDay = ectJulianDayFractionToPs(dayFraction, (uint64_t)lod * ECT_PS_PER_SECOND);
         return ectUtcToTai(mjd, psOfDay, dat, lod, epoch);
+#ifdef ECT_ENABLE_FEATURE_GNSS
     case ECT_SCALE_GPST:
     case ECT_SCALE_GST:
     case ECT_SCALE_BDT:
@@ -207,6 +208,7 @@ ect_status_t ectEpochFromJulianDate(
         }
         psOfDay = ectJulianDayFractionToPs(dayFraction, (uint64_t)lod * ECT_PS_PER_SECOND);
         return ectGlotToTai(mjd, psOfDay, dat, lod, epoch);
+#endif
     default:
         return ECT_STATUS_UNSUPPORTED_SCALE;
     }
@@ -244,6 +246,7 @@ ectEpochToJulianDate(const ect_epoch_t* epoch, const ect_time_scale_t scale, ect
             return status;
         }
         return ectJulianSet(mjd, psOfDay, (uint64_t)lod * ECT_PS_PER_SECOND, jd);
+#ifdef ECT_ENABLE_FEATURE_GNSS
     case ECT_SCALE_GPST:
     case ECT_SCALE_GST:
     case ECT_SCALE_BDT:
@@ -258,6 +261,7 @@ ectEpochToJulianDate(const ect_epoch_t* epoch, const ect_time_scale_t scale, ect
             return status;
         }
         return ectJulianSet(mjd, psOfDay, (uint64_t)lod * ECT_PS_PER_SECOND, jd);
+#endif
     default:
         return ECT_STATUS_UNSUPPORTED_SCALE;
     }

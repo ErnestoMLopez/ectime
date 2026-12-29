@@ -275,6 +275,7 @@ ectCalendarFromUtcMjd(const int32_t utcMjd, const uint64_t utcPsOfDay, ect_calen
     return ECT_STATUS_OK;
 }
 
+#ifdef ECT_ENABLE_FEATURE_GNSS
 static ect_status_t ectCalendarToGlotMjd(
         const ect_calendar_t* calendar,
         int32_t* glotMjd,
@@ -396,6 +397,7 @@ static ect_status_t ectCalendarFromGlotMjd(
 
     return ectCalendarFromMjd(glotMjd, civilPs, calendar);
 }
+#endif
 
 
 /* =======================================================================
@@ -408,7 +410,9 @@ ectEpochToCalendar(const ect_epoch_t* epoch, const ect_time_scale_t scale, ect_c
 {
     int32_t mjd;
     uint64_t psOfDay;
+#ifdef ECT_ENABLE_FEATURE_GNSS
     uint32_t lod;
+#endif
     ect_status_t status;
 
     if (calendar == NULL) {
@@ -435,6 +439,7 @@ ectEpochToCalendar(const ect_epoch_t* epoch, const ect_time_scale_t scale, ect_c
             return status;
         }
         return ectCalendarFromUtcMjd(mjd, psOfDay, calendar);
+#ifdef ECT_ENABLE_FEATURE_GNSS
     case ECT_SCALE_GPST:
     case ECT_SCALE_GST:
     case ECT_SCALE_BDT:
@@ -449,6 +454,7 @@ ectEpochToCalendar(const ect_epoch_t* epoch, const ect_time_scale_t scale, ect_c
             return status;
         }
         return ectCalendarFromGlotMjd(mjd, psOfDay, lod, calendar);
+#endif
     default:
         return ECT_STATUS_UNSUPPORTED_SCALE;
     }
@@ -493,6 +499,7 @@ ect_status_t ectEpochFromCalendar(
             return status;
         }
         return ectUtcToTai(mjd, psOfDay, dat, lod, epoch);
+#ifdef ECT_ENABLE_FEATURE_GNSS
     case ECT_SCALE_GPST:
     case ECT_SCALE_GST:
     case ECT_SCALE_BDT:
@@ -507,6 +514,7 @@ ect_status_t ectEpochFromCalendar(
             return status;
         }
         return ectGlotToTai(mjd, psOfDay, dat, lod, epoch);
+#endif
     default:
         return ECT_STATUS_UNSUPPORTED_SCALE;
     }

@@ -89,6 +89,17 @@ extern "C" {
  * selects the available UT1 functions. Applications must not define this macro directly.
  */
 
+/**
+ * @def ECT_ENABLE_FEATURE_GNSS
+ * @brief Compile-time switch for GNSS time scales and conversions.
+ *
+ * The generated configuration header defines this macro when the GNSS time representation and its
+ * conversion functions are enabled. When it is not defined, the GNSS types and functions are
+ * omitted from the public interface and the library. The generic scale conversion functions also
+ * reject GNSS scales with ECT_STATUS_UNSUPPORTED_SCALE. The GNSS scale identifiers remain in
+ * ect_time_scale_t regardless of this feature. Applications must not define this macro directly.
+ */
+
 #if defined(ECT_ENABLE_FEATURE_UT1) && !defined(ECT_ENABLE_FEATURE_CALENDAR) \
         && !defined(ECT_ENABLE_FEATURE_JULIAN)
 #error "ECT_ENABLE_FEATURE_UT1 requires ECT_ENABLE_FEATURE_CALENDAR or ECT_ENABLE_FEATURE_JULIAN"
@@ -205,6 +216,7 @@ typedef struct ect_julian_date {
 } ect_julian_date_t;
 #endif
 
+#ifdef ECT_ENABLE_FEATURE_GNSS
 /**
  * @brief Unambiguous GNSS time.
  *
@@ -254,6 +266,7 @@ typedef struct ect_gnss_rollover {
     uint32_t bdt;   ///< Number of completed BeiDou 8192-week rollovers.
     uint32_t glot;  ///< GLONASS four-year interval N4, starting at 1.
 } ect_gnss_rollover_t;
+#endif
 
 /**
  * @brief Platform lock hooks for the internal global leap-second table.
@@ -969,6 +982,7 @@ ectEpochToUt1JulianDate(const ect_epoch_t* epoch, const int64_t dut1Ps, ect_juli
 /** @} */
 #endif
 
+#ifdef ECT_ENABLE_FEATURE_GNSS
 /**
  * @addtogroup ectime_gnss
  * @{
@@ -1144,6 +1158,7 @@ ect_status_t ectGnssRolloversFromReference(
         ect_gnss_rollover_t* rollovers);
 
 /** @} */
+#endif
 
 #ifdef __cplusplus
 }
