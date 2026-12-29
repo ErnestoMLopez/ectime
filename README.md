@@ -70,7 +70,7 @@ Optional modules are disabled by default. The base library includes the TAI, TT 
 | `UT1` | UT1 conversions for the enabled representation(s) | `CALENDAR` or `JULIAN` |
 | `GNSS` | GPST, GST, BDT and GLOT scales, GNSS time type and conversions | — |
 
-With Make, enable features with `FEATURES`. With CMake, use the matching `ECT_ENABLE_FEATURE_*` options. In both cases the generated `ectimeconfig.h` records the selection for consumers.
+With Make, enable features with `FEATURES`. `FEATURES="ALL"` enables all optional features. With CMake, use the matching `ECT_ENABLE_FEATURE_*` options. In both cases the generated `ectimeconfig.h` records the selection for consumers.
 
 ### Example
 
