@@ -302,6 +302,7 @@ ect_status_t ectEpochFromMjd(
             return status;
         }
         return ectUtcToTai(mjd, psOfDay, dat, lod, epoch);
+#ifdef ECT_ENABLE_FEATURE_GNSS
     case ECT_SCALE_GPST:
     case ECT_SCALE_GST:
     case ECT_SCALE_BDT:
@@ -312,6 +313,7 @@ ect_status_t ectEpochFromMjd(
             return status;
         }
         return ectGlotToTai(mjd, psOfDay, dat, lod, epoch);
+#endif
     default:
         return ECT_STATUS_UNSUPPORTED_SCALE;
     }
@@ -340,12 +342,14 @@ ectEpochToMjd(const ect_epoch_t* epoch, ect_time_scale_t scale, int32_t* mjd, ui
         return ectTaiToTt(epoch, mjd, psOfDay);
     case ECT_SCALE_UTC:
         return ectTaiToUtc(epoch, mjd, psOfDay, NULL, NULL);
+#ifdef ECT_ENABLE_FEATURE_GNSS
     case ECT_SCALE_GPST:
     case ECT_SCALE_GST:
     case ECT_SCALE_BDT:
         return ectTaiToGnss(epoch, scale, mjd, psOfDay);
     case ECT_SCALE_GLOT:
         return ectTaiToGlot(epoch, mjd, psOfDay, NULL, NULL);
+#endif
     default:
         return ECT_STATUS_UNSUPPORTED_SCALE;
     }

@@ -32,6 +32,7 @@ extern "C" {
 /** Offset from Modified Julian Date to Julian Date. */
 #define ECT_JD_MJD_OFFSET 2400000.5
 
+#ifdef ECT_ENABLE_FEATURE_GNSS
 /** GLOT MJD of GLOT day zero, 1996-01-01. */
 #define ECT_GLOT_MJD0 50083
 
@@ -64,6 +65,7 @@ extern "C" {
 
 /** Picoseconds from GLOT midnight to 02:59:59 GLOT, skipped on a negative leap. */
 #define ECT_GLOT_NEGATIVE_LEAP_PS (ECT_GLOT_POSITIVE_LEAP_PS - ECT_PS_PER_SECOND)
+#endif
 
 /** First year accepted by the civil-date conversion. */
 #define ECT_MIN_CALENDAR_YEAR 1
@@ -214,6 +216,7 @@ ect_status_t ectJulianFromMjd(const int32_t mjd, const uint64_t psOfDay, ect_jul
 ect_status_t ectJulianToMjd(const ect_julian_date_t* jd, int32_t* mjd, uint64_t* psOfDay);
 #endif
 
+#ifdef ECT_ENABLE_FEATURE_GNSS
 /**
  * @brief Validate an unambiguous GNSS time.
  *
@@ -268,6 +271,7 @@ ect_status_t ectGnssFromMjd(
         const int32_t mjd,
         const uint64_t psOfDay,
         ect_gnss_time_t* gnss);
+#endif
 
 /**
  * @brief Convert an absolute TAI epoch to TT MJD plus picoseconds of day.
@@ -329,6 +333,7 @@ ect_status_t
 ectTaiToUt1(const ect_epoch_t* tai, int64_t dut1Ps, int32_t* ut1Mjd, uint64_t* ut1PsOfDay);
 #endif
 
+#ifdef ECT_ENABLE_FEATURE_GNSS
 /**
  * @brief Convert GLOT MJD plus picoseconds of day to an absolute TAI epoch.
  *
@@ -355,6 +360,7 @@ ect_status_t ectTaiToGlot(
         uint64_t* glotPsOfDay,
         uint32_t* dat,
         uint32_t* lod);
+#endif
 
 
 /* =======================================================================

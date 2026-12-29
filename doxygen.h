@@ -66,8 +66,8 @@
  *
  * @subsection usage_features Compile-time feature flags
  *
- * The calendar, Julian Date and UT1 modules are optional. Features are presence-only: define the
- * corresponding flag before including `ectime/ectime.h` and compile the library with the same
+ * The calendar, Julian Date, UT1 and GNSS modules are optional. Features are presence-only: define
+ * the corresponding flag before including `ectime/ectime.h` and compile the library with the same
  * definition. An undefined flag disables the module and omits its types, declarations and symbols.
  * Defining a flag to any value, including `0`, enables it:
  *
@@ -76,9 +76,12 @@
  * - `ECT_ENABLE_FEATURE_UT1` enables UT1 conversions for the enabled representation. It requires
  *   calendar, Julian Date or both. UT1 calendar functions require both UT1 and calendar; UT1 Julian
  *   Date functions require both UT1 and Julian Date.
+ * - `ECT_ENABLE_FEATURE_GNSS` enables the GPST, GST, BDT and GLOT scales, the GNSS time types and
+ *   GNSS conversions. It is independent of the other optional modules.
  *
- * The base configuration always contains epochs, durations, the leap-second table, GNSS time and
- * conversions between MJD with picoseconds and every time scale except UT1. CMake exposes the
+ * The base configuration always contains epochs, durations, the leap-second table and conversions
+ * between MJD with picoseconds and TAI, TT or UTC. Identifiers of time scales not included (due
+ * to disabled features) are rejected with `ECT_STATUS_UNSUPPORTED_SCALE`. CMake exposes the
  * matching cache options and publishes enabled definitions to consumers. The test suite always
  * builds and links an all-features copy of the library.
  *
@@ -167,9 +170,10 @@
  * @brief Supported time scales and conversions to epochs from MJD+ps representation.
  *
  * @details
- * The library supports TAI, TT, UTC, GPST, GST, BDT, GLOT and UT1. All conversions use a TAI epoch
- * as the intermediate value. The generic scale-aware functions accept every scale except UT1;
- * UT1 needs an external dUT1 value and has its own topic in @ref ectime_ut1.
+ * The library supports the core TAI, TT and UTC scales and, when enabled, the GNSS scales GPST,
+ * GST, BDT and GLOT and the UT1 scale. All conversions use a TAI epoch as the intermediate value.
+ * The generic scale-aware functions accept every scale except UT1; UT1 needs an external dUT1
+ * value and has its own topic in @ref ectime_ut1.
  *
  * The implementation relations are:
  * - TAI is the reference scale.
@@ -183,8 +187,10 @@
  * @par Implementation notes
  * - GPST week zero is 1980-01-06, GST week zero is 1999-08-22 and BDT week zero is 2006-01-01.
  *   These scales have no leap seconds.
- * - UTC and GLOT use the leap-second table. Their days can contain 86399 s, 86400 s or 86401 s.
- * - Dates before a GNSS scale origin are rejected with `ECT_STATUS_OUT_OF_RANGE`.
+ * - UTC and, when GNSS is enabled, GLOT use the leap-second table. Their days can contain 86399 s,
+ *   86400 s or 86401 s.
+ * - GNSS scales and dates before a GNSS scale origin require `ECT_ENABLE_FEATURE_GNSS`. When GNSS
+ *   is disabled, the generic functions return `ECT_STATUS_UNSUPPORTED_SCALE` for GNSS scales.
  * - `ECT_SCALE_UT1` is present in `ect_time_scale_t`, but the generic functions return
  *   `ECT_STATUS_UNSUPPORTED_SCALE` for it. Use the UT1-specific functions instead.
  * - A valid MJD and picosecond input round-trips through an epoch without information loss, except
@@ -237,8 +243,8 @@
  * @details
  * `ect_calendar_t` contains a proleptic Gregorian date and time. The caller selects the time scale
  * when converting between a calendar and an epoch. The supported calendar years are 1 through 9999.
- * UTC and GLOT calendars can represent a positive leap second. This topic is available when
- * `ECT_ENABLE_FEATURE_CALENDAR` is defined.
+ * UTC and, when GNSS is enabled, GLOT calendars can represent a positive leap second. This topic
+ * is available when `ECT_ENABLE_FEATURE_CALENDAR` is defined.
  *
  * @par Implementation notes
  * - The date algorithms are adapted from Howard Hinnant's integer civil-date algorithms. The
@@ -272,8 +278,9 @@
  * @par Implementation notes
  * - The conversion normalizes the sum of `jd1` and `jd2`, rounds the day fraction to the nearest
  *   picosecond and clamps a rounded boundary to the last picosecond of the day.
- * - For UTC and GLOT, the fraction uses the actual day length as its denominator: 86399 s, 86400 s
- *   or 86401 s. The representation is therefore a quasi-Julian Date on leap-second days.
+ * - For UTC and, when GNSS is enabled, GLOT, the fraction uses the actual day length as its
+ *   denominator: 86399 s, 86400 s or 86401 s. The representation is therefore a quasi-Julian Date
+ *   on leap-second days.
  * - A `double` fraction has a resolution of about 10 ps per day. Use MJD plus picoseconds when an
  *   exact round trip is required.
  * - UT1 Julian Dates use the UT1-specific functions in @ref ectime_ut1 because they also need
@@ -286,6 +293,8 @@
  * @brief Unambiguous GNSS time and encoded-epoch rollover resolution.
  *
  * @details
+ * This topic is available when `ECT_ENABLE_FEATURE_GNSS` is defined.
+ *
  * `ect_gnss_time_t` represents an unambiguous GNSS time in the natural units of its scale.
  * GPST, GST and BDT use a full week count and picoseconds within the week. GLOT uses a full day
  * count from 1996-01-01 and picoseconds within the day.
@@ -360,10 +369,10 @@
  * UTC Modified Julian Day. The built-in table contains 28 entries from 1972-01-01 through
  * 2017-01-01. The table has room for `ECT_LEAP_MAX_ENTRIES` entries.
  *
- * Call `ectLeapInit()` once before using UTC, GLOT or any leap-second table function. `ectLeapInit()`
- * restores the built-in table and installs `lockOps`. Pass `NULL` to clear existing hooks and run
- * without synchronization. `ectLeapReset()` restores the built-in table without changing the
- * installed hooks.
+ * Call `ectLeapInit()` once before using UTC, GLOT (when GNSS is enabled) or any leap-second table
+ * function. `ectLeapInit()` restores the built-in table and installs `lockOps`. Pass `NULL` to
+ * clear existing hooks and run without synchronization. `ectLeapReset()` restores the built-in
+ * table without changing the installed hooks.
  *
  * @par Implementation notes
  * - Each new entry must have a later MJD than the previous entry and change DAT by exactly +1 s or
