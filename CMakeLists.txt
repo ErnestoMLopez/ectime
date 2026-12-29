@@ -19,16 +19,34 @@ if(ECT_ENABLE_FEATURE_UT1 AND NOT (ECT_ENABLE_FEATURE_CALENDAR OR ECT_ENABLE_FEA
     "ECT_ENABLE_FEATURE_UT1 requires ECT_ENABLE_FEATURE_CALENDAR or ECT_ENABLE_FEATURE_JULIAN")
 endif()
 
-set(ECT_FEATURE_DEFINITIONS)
-if(ECT_ENABLE_FEATURE_CALENDAR)
-  list(APPEND ECT_FEATURE_DEFINITIONS ECT_ENABLE_FEATURE_CALENDAR)
-endif()
-if(ECT_ENABLE_FEATURE_JULIAN)
-  list(APPEND ECT_FEATURE_DEFINITIONS ECT_ENABLE_FEATURE_JULIAN)
-endif()
-if(ECT_ENABLE_FEATURE_UT1)
-  list(APPEND ECT_FEATURE_DEFINITIONS ECT_ENABLE_FEATURE_UT1)
-endif()
+function(ectime_configure_target target calendar julian ut1)
+  set(ECT_CONFIG_CALENDAR "")
+  set(ECT_CONFIG_DEFINITIONS)
+  if(${calendar})
+    set(ECT_CONFIG_CALENDAR "#define ECT_ENABLE_FEATURE_CALENDAR")
+    list(APPEND ECT_CONFIG_DEFINITIONS ECT_ENABLE_FEATURE_CALENDAR)
+  endif()
+  set(ECT_CONFIG_JULIAN "")
+  if(${julian})
+    set(ECT_CONFIG_JULIAN "#define ECT_ENABLE_FEATURE_JULIAN")
+    list(APPEND ECT_CONFIG_DEFINITIONS ECT_ENABLE_FEATURE_JULIAN)
+  endif()
+  set(ECT_CONFIG_UT1 "")
+  if(${ut1})
+    set(ECT_CONFIG_UT1 "#define ECT_ENABLE_FEATURE_UT1")
+    list(APPEND ECT_CONFIG_DEFINITIONS ECT_ENABLE_FEATURE_UT1)
+  endif()
+
+  set(ECT_CONFIG_INCLUDE_DIR "${CMAKE_CURRENT_BINARY_DIR}/include/${target}")
+  configure_file(
+    "${CMAKE_CURRENT_SOURCE_DIR}/cmake/ectimeconfig.h.in"
+    "${ECT_CONFIG_INCLUDE_DIR}/ectime/ectimeconfig.h"
+    @ONLY)
+  target_compile_definitions(${target} PRIVATE ${ECT_CONFIG_DEFINITIONS})
+  target_include_directories(${target} PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/include"
+    "${ECT_CONFIG_INCLUDE_DIR}")
+endfunction()
 
 include(CMakeDependentOption)
 cmake_dependent_option(ENABLE_COVERAGE "Add coverage instrumentation" ON "ENABLE_TESTS;NOT ENABLE_SANITIZERS" OFF)
@@ -52,21 +70,19 @@ endif()
 file(GLOB LIB_SOURCES CONFIGURE_DEPENDS src/*.c)
 
 add_library(${LIB_NAME} STATIC ${LIB_SOURCES})
-target_include_directories(${LIB_NAME} PUBLIC include)
+ectime_configure_target(${LIB_NAME}
+  ECT_ENABLE_FEATURE_CALENDAR
+  ECT_ENABLE_FEATURE_JULIAN
+  ECT_ENABLE_FEATURE_UT1)
 target_compile_options(${LIB_NAME} PRIVATE ${LIB_CFLAGS} ${COVERAGE_FLAGS})
-target_compile_definitions(${LIB_NAME} PUBLIC ${ECT_FEATURE_DEFINITIONS})
 
 if(ENABLE_TESTS)
   enable_testing()
   find_package(GTest REQUIRED)
 
   add_library(${LIB_NAME}_all_features STATIC ${LIB_SOURCES})
-  target_include_directories(${LIB_NAME}_all_features PUBLIC include)
+  ectime_configure_target(${LIB_NAME}_all_features ON ON ON)
   target_compile_options(${LIB_NAME}_all_features PRIVATE ${LIB_CFLAGS} ${COVERAGE_FLAGS})
-  target_compile_definitions(${LIB_NAME}_all_features PUBLIC
-    ECT_ENABLE_FEATURE_CALENDAR
-    ECT_ENABLE_FEATURE_JULIAN
-    ECT_ENABLE_FEATURE_UT1)
 
   file(GLOB TEST_SOURCES CONFIGURE_DEPENDS test/*.cpp)
   add_executable(${LIB_NAME}_tests ${TEST_SOURCES})
