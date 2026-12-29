@@ -7,7 +7,7 @@ CONFIG_PATH ?= $(BUILD_PATH)/include/$(ARCH)
 DOC_PATH    := doc
 
 FEATURES ?=
-VALID_FEATURES := CALENDAR JULIAN UT1
+VALID_FEATURES := CALENDAR JULIAN UT1 GNSS
 UNKNOWN_FEATURES := $(filter-out $(VALID_FEATURES),$(FEATURES))
 ifneq ($(UNKNOWN_FEATURES),)
 $(error Unknown FEATURES: $(UNKNOWN_FEATURES); expected one or more of: $(VALID_FEATURES))
@@ -60,6 +60,7 @@ $(CONFIG): FORCE
 		emit $(if $(filter CALENDAR,$(FEATURES)),1,0) ECT_ENABLE_FEATURE_CALENDAR; \
 		emit $(if $(filter JULIAN,$(FEATURES)),1,0) ECT_ENABLE_FEATURE_JULIAN; \
 		emit $(if $(filter UT1,$(FEATURES)),1,0) ECT_ENABLE_FEATURE_UT1; \
+		emit $(if $(filter GNSS,$(FEATURES)),1,0) ECT_ENABLE_FEATURE_GNSS; \
 		echo ''; \
 		echo '#endif'; \
 	} > $@.tmp; \

@@ -5,7 +5,7 @@
 
 `ectime` is a C library for precise time representation and conversion on embedded systems. 
 
-It provides 1 ps resolution segmented integer representation of time without dynamic memory allocation. It supports atomic, GNSS and UT1 time scales, with calendar civil representation (no time zone support).
+It provides 1 ps resolution segmented integer representation of time without dynamic memory allocation. It supports atomic and optional GNSS and UT1 time scales, with optional civil calendar representation (no time zone support).
 
 ## Features
 
@@ -61,13 +61,14 @@ Use `$(ECT_PATH)/build/lib/$(ARCH)/libectime.a`, `$(ECT_PATH)/include` and `$(EC
 
 ### Feature flags
 
-Optional modules are disabled by default. The base library includes all non-UT1 time scales, the leap-second table and MJD with picosecond conversions.
+Optional modules are disabled by default. The base library includes the TAI, TT and UTC time scales, the leap-second table and MJD with picosecond conversions.
 
 | `FEATURES` value | Adds | Requires |
 |---|---|---|
 | `CALENDAR` | Gregorian calendar type and conversions | — |
 | `JULIAN` | Julian Date type and conversions | — |
 | `UT1` | UT1 conversions for the enabled representation(s) | `CALENDAR` or `JULIAN` |
+| `GNSS` | GPST, GST, BDT and GLOT scales, GNSS time type and conversions | — |
 
 With Make, enable features with `FEATURES`. With CMake, use the matching `ECT_ENABLE_FEATURE_*` options. In both cases the generated `ectimeconfig.h` records the selection for consumers.
 
@@ -111,18 +112,17 @@ int main(void)
 }
 ```
 
-This example needs the calendar feature. Build the library with that feature enabled, then compile
-the example against its generated configuration. With Make, pass the enabled names in `FEATURES`:
+This example needs the calendar and GNSS features. Build the library with those features enabled, then compile the example against its generated configuration. With Make, pass the enabled names in `FEATURES`:
 
 ```sh
-make lib FEATURES="CALENDAR"
+make lib FEATURES="CALENDAR GNSS"
 gcc -Iinclude -Ibuild/include/x86 example.c build/lib/x86/libectime.a -o example
 ```
 
 With CMake, use the matching cache options to build the library. The library exposes the generated configuration directory to consumers:
 
 ```sh
-cmake -S . -B build -DECT_ENABLE_FEATURE_CALENDAR=ON
+cmake -S . -B build -DECT_ENABLE_FEATURE_CALENDAR=ON -DECT_ENABLE_FEATURE_GNSS=ON
 cmake --build build
 ```
 
@@ -134,7 +134,7 @@ cmake --build build
 - **Julian Date:** `ect_julian_date_t` is a two-part Julian Date using the SOFA convention (`jd1 = 2400000.5 + MJD`, `jd2` is the day fraction). It is the only time/date format that uses floating-point arithmetic. All other time and date representations use integers.
 - **Error handling:** Every fallible function returns `ect_status_t`. Use output values only when the return value is `ECT_STATUS_OK`.
 - **Normalization:** Library operations _always_ return normalized epochs and durations. Call `ectEpochNormalize` or `ectDurationNormalize` only after modifying fields directly.
-- **Leap-second table initialization:** Call `ectLeapInit` once before using UTC, GLOT or leap-second table functions. Pass `NULL` in single-threaded applications, or lock hooks when multiple threads share the table.
+- **Leap-second table initialization:** Call `ectLeapInit` once before using UTC, GLOT (when GNSS is enabled) or leap-second table functions. Pass `NULL` in single-threaded applications, or lock hooks when multiple threads share the table.
 
 ## Conversion matrix
 
@@ -156,7 +156,8 @@ Rows are the time scale; columns are the representation. A marked cell is suppor
 - `—`: not provided. Convert through a TAI epoch or another supported representation.
 - GNSS time (`ect_gnss_time_t`) only represents GNSS scales. It does not represent TAI, TT, UTC or UT1.
 - There is no public UT1 MJD conversion. The generic scale functions reject `ECT_SCALE_UT1` with `ECT_STATUS_UNSUPPORTED_SCALE`; use the UT1-specific functions.
-- Calendar, Julian Date and UT1 conversions are available only when the corresponding `FEATURES` are enabled; otherwise their declarations and implementations are omitted.
+- GNSS scales, GNSS time conversions and support for GNSS scales in the other conversion functions require the `GNSS` feature. When the feature is disabled, generic scale functions reject them with `ECT_STATUS_UNSUPPORTED_SCALE`.
+- Calendar, Julian Date, UT1 and GNSS conversions are available only when the corresponding `FEATURES` are enabled; otherwise their declarations and implementations are omitted.
 
 All conversions use `ect_epoch_t` as the intermediate TAI value. Convert the source representation to a TAI epoch, then convert that epoch to the target representation.
 

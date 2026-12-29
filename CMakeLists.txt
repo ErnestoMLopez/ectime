@@ -13,13 +13,14 @@ option(ENABLE_SANITIZERS "Sanitize tests" OFF)
 option(ECT_ENABLE_FEATURE_CALENDAR "Enable Gregorian calendar conversions" OFF)
 option(ECT_ENABLE_FEATURE_JULIAN "Enable Julian Date conversions" OFF)
 option(ECT_ENABLE_FEATURE_UT1 "Enable UT1 conversions" OFF)
+option(ECT_ENABLE_FEATURE_GNSS "Enable GNSS time scales and conversions" OFF)
 
 if(ECT_ENABLE_FEATURE_UT1 AND NOT (ECT_ENABLE_FEATURE_CALENDAR OR ECT_ENABLE_FEATURE_JULIAN))
   message(FATAL_ERROR
     "ECT_ENABLE_FEATURE_UT1 requires ECT_ENABLE_FEATURE_CALENDAR or ECT_ENABLE_FEATURE_JULIAN")
 endif()
 
-function(ectime_configure_target target calendar julian ut1)
+function(ectime_configure_target target calendar julian ut1 gnss)
   set(ECT_CONFIG_CALENDAR "")
   set(ECT_CONFIG_DEFINITIONS)
   if(${calendar})
@@ -35,6 +36,11 @@ function(ectime_configure_target target calendar julian ut1)
   if(${ut1})
     set(ECT_CONFIG_UT1 "#define ECT_ENABLE_FEATURE_UT1")
     list(APPEND ECT_CONFIG_DEFINITIONS ECT_ENABLE_FEATURE_UT1)
+  endif()
+  set(ECT_CONFIG_GNSS "")
+  if(${gnss})
+    set(ECT_CONFIG_GNSS "#define ECT_ENABLE_FEATURE_GNSS")
+    list(APPEND ECT_CONFIG_DEFINITIONS ECT_ENABLE_FEATURE_GNSS)
   endif()
 
   set(ECT_CONFIG_INCLUDE_DIR "${CMAKE_CURRENT_BINARY_DIR}/include/${target}")
@@ -73,7 +79,8 @@ add_library(${LIB_NAME} STATIC ${LIB_SOURCES})
 ectime_configure_target(${LIB_NAME}
   ECT_ENABLE_FEATURE_CALENDAR
   ECT_ENABLE_FEATURE_JULIAN
-  ECT_ENABLE_FEATURE_UT1)
+  ECT_ENABLE_FEATURE_UT1
+  ECT_ENABLE_FEATURE_GNSS)
 target_compile_options(${LIB_NAME} PRIVATE ${LIB_CFLAGS} ${COVERAGE_FLAGS})
 
 if(ENABLE_TESTS)
@@ -81,7 +88,7 @@ if(ENABLE_TESTS)
   find_package(GTest REQUIRED)
 
   add_library(${LIB_NAME}_all_features STATIC ${LIB_SOURCES})
-  ectime_configure_target(${LIB_NAME}_all_features ON ON ON)
+  ectime_configure_target(${LIB_NAME}_all_features ON ON ON ON)
   target_compile_options(${LIB_NAME}_all_features PRIVATE ${LIB_CFLAGS} ${COVERAGE_FLAGS})
 
   file(GLOB TEST_SOURCES CONFIGURE_DEPENDS test/*.cpp)
