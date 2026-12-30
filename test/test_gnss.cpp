@@ -155,6 +155,84 @@ TEST(GnssInternalTest, GnssValidateOutOfRange)
     ASSERT_EQ(ectGnssValidate(&gnss), ECT_STATUS_OUT_OF_RANGE);
 }
 
+TEST(GnssInternalTest, GnssValidateNullAndGlotDayOverflow)
+{
+    ASSERT_EQ(ectGnssValidate(NULL), ECT_STATUS_NULL_ARGUMENT);
+
+    ect_gnss_time_t gnss;
+    gnss.scale     = ECT_SCALE_GLOT;
+    gnss.epoch     = (uint32_t)(INT32_MAX - ECT_GLOT_MJD0 + 1);
+    gnss.psOfEpoch = 0;
+    ASSERT_EQ(ectGnssValidate(&gnss), ECT_STATUS_OVERFLOW);
+}
+
+TEST(GnssInternalTest, TaiToGnssInvalidScales)
+{
+    ect_epoch_t epoch = { 61341, 0 };
+    int32_t mjd;
+    uint64_t ps_of_day;
+
+    ASSERT_EQ(ectTaiToGnss(&epoch, ECT_SCALE_UTC, &mjd, &ps_of_day), ECT_STATUS_UNSUPPORTED_SCALE);
+    ASSERT_EQ(ectTaiToGnss(&epoch, ECT_SCALE_GLOT, &mjd, &ps_of_day), ECT_STATUS_UNSUPPORTED_SCALE);
+    ASSERT_EQ(ectTaiToGnss(&epoch, ECT_SCALE_TAI, &mjd, &ps_of_day), ECT_STATUS_UNSUPPORTED_SCALE);
+    ASSERT_EQ(ectTaiToGnss(&epoch, ECT_SCALE_UT1, &mjd, &ps_of_day), ECT_STATUS_UNSUPPORTED_SCALE);
+}
+
+TEST(GnssInternalTest, TaiToGnssDiffOverflow)
+{
+    ect_epoch_t epoch = { INT32_MIN, 0 };
+    int32_t mjd;
+    uint64_t ps_of_day;
+
+    ASSERT_EQ(ectTaiToGnss(&epoch, ECT_SCALE_GPST, &mjd, &ps_of_day), ECT_STATUS_OVERFLOW);
+}
+
+TEST(GnssInternalTest, GnssToTaiUnsupportedScales)
+{
+    ect_epoch_t tai;
+
+    ASSERT_EQ(ectGnssToTai(0, 0, ECT_SCALE_TAI, &tai), ECT_STATUS_UNSUPPORTED_SCALE);
+    ASSERT_EQ(ectGnssToTai(0, 0, ECT_SCALE_UTC, &tai), ECT_STATUS_UNSUPPORTED_SCALE);
+    ASSERT_EQ(
+            ectGnssToTai(ECT_GLOT_ORIGIN_MJD, 0, ECT_SCALE_GLOT, &tai),
+            ECT_STATUS_UNSUPPORTED_SCALE);
+}
+
+TEST(GnssInternalTest, TaiToGlotAndUtcOutputs)
+{
+    int32_t mjd;
+    uint64_t ps_of_day;
+    uint32_t dat = 0;
+    uint32_t lod = 0;
+
+    ectLeapReset();
+
+    Epoch tai = Epoch(61340, 21 * ECT_PS_PER_HOUR + 37 * ECT_PS_PER_SECOND);
+    ASSERT_EQ(ectTaiToGlot(&tai, &mjd, &ps_of_day, &dat, &lod), ECT_STATUS_OK);
+    EXPECT_EQ(mjd, 61341);
+    EXPECT_EQ(ps_of_day, 0U);
+    EXPECT_EQ(dat, 37U);
+    EXPECT_EQ(lod, 86400U);
+
+    tai = Epoch(61341, 37 * ECT_PS_PER_SECOND + 5);
+    ASSERT_EQ(ectTaiToUtc(&tai, &mjd, &ps_of_day, &dat, &lod), ECT_STATUS_OK);
+    EXPECT_EQ(mjd, 61341);
+    EXPECT_EQ(ps_of_day, 5U);
+    EXPECT_EQ(dat, 37U);
+    EXPECT_EQ(lod, 86400U);
+}
+
+TEST(GnssInternalTest, TaiToGlotTopOfRangeOverflow)
+{
+    int32_t mjd;
+    uint64_t ps_of_day;
+
+    ectLeapReset();
+
+    Epoch tai = Epoch(INT32_MAX, ECT_PS_PER_DAY - 1);
+    ASSERT_EQ(ectTaiToGlot(&tai, &mjd, &ps_of_day, NULL, NULL), ECT_STATUS_OUT_OF_RANGE);
+}
+
 TEST_F(GnssTest, NullArguments)
 {
     ect_gnss_time_t gnss;
@@ -386,6 +464,18 @@ TEST_F(GnssTest, EpochFromGnssTimeWeekFractionsHandling)
 
     ASSERT_EQ(ectEpochFromGnssTime(&gnss, &epoch), ECT_STATUS_OK);
     EXPECT_EQ(epoch, Epoch(44244 + 6, 19 * ECT_PS_PER_SECOND + 5));
+}
+
+TEST_F(GnssTest, EpochFromGnssTimeDayFractionOverflow)
+{
+    ect_epoch_t epoch;
+    ect_gnss_time_t gnss;
+
+    gnss.scale     = ECT_SCALE_GPST;
+    gnss.epoch     = (uint32_t)(INT32_MAX / 7);
+    gnss.psOfEpoch = 6 * ECT_PS_PER_DAY;
+
+    ASSERT_EQ(ectEpochFromGnssTime(&gnss, &epoch), ECT_STATUS_OVERFLOW);
 }
 
 TEST_F(GnssTest, EpochFromGnssTimeUnnormalized)
@@ -761,6 +851,27 @@ TEST_F(GnssTest, GnssTimeToGnssTimeSameScale)
 
     ASSERT_EQ(ectGnssTimeToGnssTime(&gnss, ECT_SCALE_GLOT, &target), ECT_STATUS_OK);
     EXPECT_EQ(target, GnssTime(ECT_SCALE_GLOT, 1, 0));
+}
+
+TEST_F(GnssTest, GnssTimeToGnssTimeInvalidSource)
+{
+    ect_gnss_time_t gnss;
+    ect_gnss_time_t target;
+
+    gnss.scale     = ECT_SCALE_GPST;
+    gnss.epoch     = 0;
+    gnss.psOfEpoch = ECT_PS_PER_WEEK;
+    ASSERT_EQ(ectGnssTimeToGnssTime(&gnss, ECT_SCALE_GPST, &target), ECT_STATUS_OUT_OF_RANGE);
+
+    gnss.scale     = ECT_SCALE_GLOT;
+    gnss.epoch     = 0;
+    gnss.psOfEpoch = ECT_PS_PER_DAY + ECT_PS_PER_SECOND;
+    ASSERT_EQ(ectGnssTimeToGnssTime(&gnss, ECT_SCALE_GLOT, &target), ECT_STATUS_OUT_OF_RANGE);
+
+    gnss.scale     = ECT_SCALE_GPST;
+    gnss.epoch     = 0;
+    gnss.psOfEpoch = ECT_PS_PER_WEEK;
+    ASSERT_EQ(ectGnssTimeToGnssTime(&gnss, ECT_SCALE_GST, &target), ECT_STATUS_OUT_OF_RANGE);
 }
 
 TEST_F(GnssTest, GnssTimeFromEncodedWithRolloversGps)
@@ -1349,6 +1460,22 @@ TEST_F(GnssTest, GnssTimeFromEncodedWithRolloversOutOfRangeEncodedEpochs)
             ECT_STATUS_OUT_OF_RANGE);
 }
 
+TEST_F(GnssTest, GnssTimeFromEncodedWithRolloversOverflow)
+{
+    ect_gnss_time_t gnss;
+    ect_gnss_rollover_t rollovers = { 0, 0, 0, 0 };
+
+    rollovers.gpst = UINT32_MAX;
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_GPST, 0, 0, &rollovers, &gnss),
+            ECT_STATUS_OVERFLOW);
+
+    rollovers.glot = UINT32_MAX;
+    ASSERT_EQ(
+            ectGnssTimeFromEncodedWithRollovers(ECT_SCALE_GLOT, 1, 0, &rollovers, &gnss),
+            ECT_STATUS_OVERFLOW);
+}
+
 TEST_F(GnssTest, GnssTimeFromEncodedWithRolloversInvalidRollover)
 {
     ect_gnss_time_t gnss;
@@ -1781,6 +1908,20 @@ TEST_P(ParameterizedByGnssTimeScale, GnssTimeFromEncodedBoundedOutOfRangeEncoded
     ASSERT_EQ(
             ectGnssTimeFromEncodedBounded(&reference, encoded_epoch, 0, &gnss),
             ECT_STATUS_OUT_OF_RANGE);
+}
+
+TEST_F(GnssTest, GnssTimeFromEncodedBoundedResolvedEpochOverflow)
+{
+    ect_gnss_time_t reference;
+    ect_gnss_time_t gnss;
+
+    reference.scale     = ECT_SCALE_GPST;
+    reference.epoch     = 0;
+    reference.psOfEpoch = 0;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 513, 0, &gnss), ECT_STATUS_OUT_OF_RANGE);
+
+    reference.epoch = INT32_MAX;
+    ASSERT_EQ(ectGnssTimeFromEncodedBounded(&reference, 0, 0, &gnss), ECT_STATUS_OVERFLOW);
 }
 
 TEST_F(GnssTest, GnssTimeFromEncodedBoundedInvalidTimeScales)

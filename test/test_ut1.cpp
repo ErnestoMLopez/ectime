@@ -12,6 +12,20 @@ class Ut1Test : public ::testing::Test {
     }
 };
 
+TEST(Ut1InternalTest, Ut1ToTaiInvalidAndOverflow)
+{
+    ect_epoch_t tai;
+
+    ectLeapReset();
+
+    EXPECT_EQ(ectUt1ToTai(61341, ECT_PS_PER_DAY, 0, &tai), ECT_STATUS_OUT_OF_RANGE);
+    EXPECT_EQ(ectUt1ToTai(INT32_MIN, 0, 1, &tai), ECT_STATUS_OVERFLOW);
+    EXPECT_EQ(ectUt1ToTai(INT32_MIN, 0, -1, &tai), ECT_STATUS_OUT_OF_RANGE);
+
+    ASSERT_EQ(ectUt1ToTai(41317, 0, -1, &tai), ECT_STATUS_OK);
+    EXPECT_EQ(tai, Epoch(41317, 10 * ECT_PS_PER_SECOND + 1));
+}
+
 TEST_F(Ut1Test, NullArguments)
 {
     ect_epoch_t epoch;
@@ -587,6 +601,16 @@ TEST_F(Ut1Test, EpochToUt1CalendarSuccessNegativeLeapSecondNegativeDut1)
     EXPECT_EQ(calendar, Calendar(2026, 12, 31, 23, 59, 59, ECT_PS_PER_SECOND / 2));
 }
 
+TEST_F(Ut1Test, EpochToUt1CalendarOverflow)
+{
+    ect_calendar_t calendar;
+
+    Epoch epoch = Epoch(INT32_MAX, ECT_PS_PER_DAY - 1);
+    ASSERT_EQ(
+            ectEpochToUt1Calendar(&epoch, 38 * ECT_PS_PER_SECOND, &calendar),
+            ECT_STATUS_OVERFLOW);
+}
+
 TEST_F(Ut1Test, EpochFromUt1JulianDateSuccessNominalDay)
 {
     ect_epoch_t epoch;
@@ -838,6 +862,14 @@ TEST_F(Ut1Test, EpochFromUt1JulianDateSuccessNegativeLeapSecondNegativeDut1)
     EXPECT_NEAR(epoch.psOfDay, 37 * ECT_PS_PER_SECOND + ECT_PS_PER_SECOND / 2.0, tol);
 }
 
+TEST_F(Ut1Test, EpochFromUt1JulianDateOutOfRange)
+{
+    ect_epoch_t epoch;
+
+    JulianDate jd = JulianDate((double)INT32_MAX + 2400002.5, 0.0);
+    ASSERT_EQ(ectEpochFromUt1JulianDate(&jd, 0, &epoch), ECT_STATUS_OUT_OF_RANGE);
+}
+
 TEST_F(Ut1Test, EpochToUt1JulianDateSuccessNominalDay)
 {
     ect_julian_date_t jd;
@@ -1054,4 +1086,12 @@ TEST_F(Ut1Test, EpochToUt1JulianDateSuccessNegativeLeapSecondNegativeDut1)
     epoch = Epoch(61406, 36 * ECT_PS_PER_SECOND);
     ASSERT_EQ(ectEpochToUt1JulianDate(&epoch, dut1_next, &jd), ECT_STATUS_OK);
     EXPECT_JULIANDATE_NEAR(jd, JulianDate(2461405.5, 86398.5 / 86400.0), tol);
+}
+
+TEST_F(Ut1Test, EpochToUt1JulianDateOverflow)
+{
+    ect_julian_date_t jd;
+
+    Epoch epoch = Epoch(INT32_MAX, ECT_PS_PER_DAY - 1);
+    ASSERT_EQ(ectEpochToUt1JulianDate(&epoch, 38 * ECT_PS_PER_SECOND, &jd), ECT_STATUS_OVERFLOW);
 }

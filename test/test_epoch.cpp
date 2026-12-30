@@ -70,6 +70,11 @@ TEST_F(EpochTest, EpochNormalizeSuccess)
 {
     ect_epoch_t epoch;
 
+    epoch.mjd     = -2;
+    epoch.psOfDay = ECT_PS_PER_DAY - 1;
+    ASSERT_EQ(ectEpochNormalize(&epoch), ECT_STATUS_OK);
+    EXPECT_EQ(epoch, Epoch(-2, ECT_PS_PER_DAY - 1));
+
     epoch.mjd     = 10;
     epoch.psOfDay = ECT_PS_PER_DAY + 5;
     ASSERT_EQ(ectEpochNormalize(&epoch), ECT_STATUS_OK);
