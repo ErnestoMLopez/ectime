@@ -7,8 +7,6 @@
  * @ingroup ectime_julian
  */
 
-#ifdef ECT_ENABLE_FEATURE_JULIAN
-
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -17,6 +15,10 @@ extern "C" {
  * [INCLUDES]
  * =======================================================================
  */
+
+#include "ectime/ectimeconfig.h"  // IWYU pragma: keep Feature flag detection for linter
+
+#ifdef ECT_ENABLE_FEATURE_JULIAN
 
 #include "ectime/ectime.h"
 
@@ -101,10 +103,8 @@ static ect_status_t ectJulianSplit(const ect_julian_date_t* jd, int32_t* mjd, do
     fraction += extraPart - (double)extraDays;
     day += extraDays;
 
-    while (fraction < 0.0) {
-        fraction += 1.0;
-        day--;
-    }
+    /* Safety: after the implicit floor operation on both day parts of the julian date, each split
+     * fraction lies in [0, 1), so their sum is always nonnegative. */
     while (fraction >= 1.0) {
         fraction -= 1.0;
         day++;

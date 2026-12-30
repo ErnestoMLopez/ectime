@@ -230,6 +230,11 @@ TEST_F(DurationTest, DurationNormalizeSuccess)
 {
     ect_duration_t duration;
 
+    duration.days    = -2;
+    duration.psOfDay = ECT_PS_PER_DAY - 1;
+    ASSERT_EQ(ectDurationNormalize(&duration), ECT_STATUS_OK);
+    EXPECT_EQ(duration, Duration(-2, ECT_PS_PER_DAY - 1));
+
     duration.days    = 0;
     duration.psOfDay = ECT_PS_PER_DAY + 5;
     ASSERT_EQ(ectDurationNormalize(&duration), ECT_STATUS_OK);
@@ -503,6 +508,16 @@ TEST_F(DurationTest, DurationNegSuccess)
     a.psOfDay = 5;
     ASSERT_EQ(ectDurationNeg(&a, &result), ECT_STATUS_OK);
     EXPECT_EQ(result, Duration(INT32_MIN, ECT_PS_PER_DAY - 5));
+
+    a.days    = 5;
+    a.psOfDay = 0;
+    ASSERT_EQ(ectDurationNeg(&a, &result), ECT_STATUS_OK);
+    EXPECT_EQ(result, Duration(-5, 0));
+
+    a.days    = 0;
+    a.psOfDay = 0;
+    ASSERT_EQ(ectDurationNeg(&a, &result), ECT_STATUS_OK);
+    EXPECT_EQ(result, Duration(0, 0));
 }
 
 TEST_F(DurationTest, DurationNegOverflow)
@@ -553,6 +568,13 @@ TEST_F(DurationTest, DurationCompSuccess)
     b.psOfDay = 0;
     ASSERT_EQ(ectDurationComp(&a, &b, &comparison), ECT_STATUS_OK);
     EXPECT_EQ(comparison, 1);
+
+    a.days    = 1;
+    a.psOfDay = 5;
+    b.days    = 1;
+    b.psOfDay = 6;
+    ASSERT_EQ(ectDurationComp(&a, &b, &comparison), ECT_STATUS_OK);
+    EXPECT_EQ(comparison, -1);
 
     a.days    = 1;
     a.psOfDay = ECT_PS_PER_DAY - 1;

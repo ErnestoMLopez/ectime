@@ -178,7 +178,7 @@ ect_status_t ectEpochNormalize(ect_epoch_t* epoch)
     const uint64_t dayCarry     = epoch->psOfDay / ECT_PS_PER_DAY;
     const int64_t normalizedMjd = (int64_t)epoch->mjd + (int64_t)dayCarry;
 
-    if (normalizedMjd < (int64_t)INT32_MIN || normalizedMjd > (int64_t)INT32_MAX) {
+    if (normalizedMjd > (int64_t)INT32_MAX) {
         return ECT_STATUS_OVERFLOW;
     }
 

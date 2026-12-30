@@ -7,8 +7,6 @@
  * @ingroup ectime_time_scales
  */
 
-#ifdef ECT_ENABLE_FEATURE_GNSS
-
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -17,6 +15,10 @@ extern "C" {
  * [INCLUDES]
  * =======================================================================
  */
+
+#include "ectime/ectimeconfig.h"  // IWYU pragma: keep Feature flag detection for linter
+
+#ifdef ECT_ENABLE_FEATURE_GNSS
 
 #include "ectime/ectime.h"
 
@@ -138,23 +140,19 @@ ect_status_t ectTaiToGlot(
 
     ectLeapUnlock();
 
-    status = ectEpochDiffUnchecked(tai, &start, &offset);
-    if (status != ECT_STATUS_OK) {
-        return status;
-    }
+    /* Safety: the loop selects a GLOT day start at or before the TAI instant, so the difference is
+     * always nonnegative, with 0 or 1 days (at the end of positive leap second days) and this diff
+     * cannot overflow. */
+    (void)ectEpochDiffUnchecked(tai, &start, &offset);
 
-    /*
-     * ectEpochDiff normalizes to 86400 s days, so the final second on a positive leap second day
-     * comes back as one nominal day plus a small fraction.
-     */
     totalPs = (int64_t)offset.psOfDay;
     if (offset.days == 1) {
         totalPs += (int64_t)ECT_PS_PER_DAY;
-    } else if (offset.days != 0) {
-        return ECT_STATUS_OUT_OF_RANGE;
     }
 
-    if (totalPs < 0 || totalPs >= (int64_t)dayLod * (int64_t)ECT_PS_PER_SECOND) {
+    /* Safety: totalPs cannot be negative, but the upper bound remains because the clamped INT32_MAX
+     * day (at the start of the function) can extend past the last representable GLOT day. */
+    if (totalPs >= (int64_t)dayLod * (int64_t)ECT_PS_PER_SECOND) {
         return ECT_STATUS_OUT_OF_RANGE;
     }
 

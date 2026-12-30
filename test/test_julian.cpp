@@ -2,6 +2,7 @@
 
 #include "test_ectime.hpp"
 
+#include "../src/ectimeinternal.h"
 #include "ectime/ectime.h"
 
 class JulianTest : public ::testing::Test {
@@ -17,6 +18,22 @@ class ParameterizedByGnssContinuousTimeScale : public ::testing::TestWithParam<e
         ectLeapReset();
     }
 };
+
+TEST(JulianInternalTest, JulianFromMjdOutOfRangePsOfDay)
+{
+    ect_julian_date_t jd;
+
+    ASSERT_EQ(ectJulianFromMjd(61341, ECT_PS_PER_DAY, &jd), ECT_STATUS_OUT_OF_RANGE);
+}
+
+TEST(JulianInternalTest, JulianToMjdOutOfRange)
+{
+    ect_julian_date_t jd = JulianDate((double)INT32_MAX + 2400002.5, 0.0);
+    int32_t mjd;
+    uint64_t ps_of_day;
+
+    ASSERT_EQ(ectJulianToMjd(&jd, &mjd, &ps_of_day), ECT_STATUS_OUT_OF_RANGE);
+}
 
 TEST_F(JulianTest, NullArguments)
 {
@@ -414,6 +431,34 @@ TEST_F(JulianTest, EpochToJulianOutOfRangeEpoch)
     ASSERT_EQ(ectEpochToJulianDate(&epoch, ECT_SCALE_TAI, &jd), ECT_STATUS_OUT_OF_RANGE);
 }
 
+TEST_F(JulianTest, EpochFromJulianTaiNegativeFractionalDayPart)
+{
+    ect_epoch_t epoch;
+
+    JulianDate jd = JulianDate(2400000.0, 0.0);
+    ASSERT_EQ(ectEpochFromJulianDate(&jd, ECT_SCALE_TAI, &epoch), ECT_STATUS_OK);
+    EXPECT_EQ(epoch, Epoch(-1, 12 * ECT_PS_PER_HOUR));
+}
+
+TEST_F(JulianTest, EpochFromJulianDayOverflow)
+{
+    ect_epoch_t epoch;
+
+    JulianDate jd = JulianDate((double)INT32_MIN + ECT_JD_MJD_OFFSET - 1.0, 0.0);
+    ASSERT_EQ(ectEpochFromJulianDate(&jd, ECT_SCALE_TAI, &epoch), ECT_STATUS_OVERFLOW);
+
+    jd = JulianDate((double)INT32_MAX + ECT_JD_MJD_OFFSET + 1.0, 0.0);
+    ASSERT_EQ(ectEpochFromJulianDate(&jd, ECT_SCALE_TAI, &epoch), ECT_STATUS_OVERFLOW);
+}
+
+TEST_F(JulianTest, EpochFromJulianGlotBeforeLeapTable)
+{
+    ect_epoch_t epoch;
+
+    JulianDate jd = JulianDate(2400000.5, 41317.0);
+    ASSERT_EQ(ectEpochFromJulianDate(&jd, ECT_SCALE_GLOT, &epoch), ECT_STATUS_OUT_OF_RANGE);
+}
+
 TEST_F(JulianTest, EpochToJulianTaiSuccess)
 {
     ect_julian_date_t jd;
@@ -734,6 +779,14 @@ TEST_F(JulianTest, EpochToJulianUt1Unsupported)
 
     Epoch epoch = Epoch(44244, 19 * ECT_PS_PER_SECOND - 1);
     ASSERT_EQ(ectEpochToJulianDate(&epoch, ECT_SCALE_UT1, &jd), ECT_STATUS_UNSUPPORTED_SCALE);
+}
+
+TEST_F(JulianTest, EpochToJulianTtOverflow)
+{
+    ect_julian_date_t jd;
+
+    Epoch epoch = Epoch(INT32_MAX, ECT_PS_PER_DAY - 1);
+    ASSERT_EQ(ectEpochToJulianDate(&epoch, ECT_SCALE_TT, &jd), ECT_STATUS_OVERFLOW);
 }
 
 INSTANTIATE_TEST_SUITE_P(

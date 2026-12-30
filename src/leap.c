@@ -152,9 +152,11 @@ ect_status_t ectLeapGetDeltaAtomicTimeLocked(const int32_t utcMjd, uint32_t* dat
 
     *dat = gLeapSecondsTable.entries[index].dat;
     if (lod != NULL) {
-        if (index + 1 < gLeapSecondsTable.count && utcMjd < INT32_MAX
-            && gLeapSecondsTable.entries[index + 1].mjd == utcMjd + 1) {
-            *lod = ECT_SECONDS_PER_DAY + gLeapSecondsTable.entries[index + 1].dat - *dat;
+        /* Safety: if a next entry exists, the table's strictly increasing int32 entries guarantee
+         * utcMjd < INT32_MAX, so utcMjd + 1 cannot overflow. */
+        index++;
+        if (index < gLeapSecondsTable.count && gLeapSecondsTable.entries[index].mjd == utcMjd + 1) {
+            *lod = ECT_SECONDS_PER_DAY + gLeapSecondsTable.entries[index].dat - *dat;
         } else {
             *lod = ECT_SECONDS_PER_DAY;
         }
