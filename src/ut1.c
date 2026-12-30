@@ -11,8 +11,6 @@
  * @ingroup ectime_ut1
  */
 
-#ifdef ECT_ENABLE_FEATURE_UT1
-
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -21,6 +19,10 @@ extern "C" {
  * [INCLUDES]
  * =======================================================================
  */
+
+#include "ectime/ectimeconfig.h"  // IWYU pragma: keep Feature flag detection for linter
+
+#ifdef ECT_ENABLE_FEATURE_UT1
 
 #include "ectime/ectime.h"
 

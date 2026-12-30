@@ -1,6 +1,7 @@
 Documentation:
   CommentFormat: Doxygen
 CompileFlags:
+  CompilationDatabase: build/test
   Add:
     - -Wno-empty-translation-unit
   Remove: 

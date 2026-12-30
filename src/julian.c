@@ -7,8 +7,6 @@
  * @ingroup ectime_julian
  */
 
-#ifdef ECT_ENABLE_FEATURE_JULIAN
-
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -17,6 +15,10 @@ extern "C" {
  * [INCLUDES]
  * =======================================================================
  */
+
+#include "ectime/ectimeconfig.h"  // IWYU pragma: keep Feature flag detection for linter
+
+#ifdef ECT_ENABLE_FEATURE_JULIAN
 
 #include "ectime/ectime.h"
 
