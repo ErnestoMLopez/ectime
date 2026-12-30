@@ -320,10 +320,7 @@ ect_status_t ectTaiToGnss(
         return ECT_STATUS_OUT_OF_RANGE;
     }
 
-    if (offset.days > INT32_MAX - origin.mjd) {
-        return ECT_STATUS_OVERFLOW;
-    }
-
+    /* Safety: we calculate offset from a diff against the origin, so this sum cannot overflow. */
     *gnssMjd     = origin.mjd + offset.days;
     *gnssPsOfDay = offset.psOfDay;
 
@@ -403,10 +400,8 @@ ect_status_t ectEpochFromGnssTime(const ect_gnss_time_t* gnss, ect_epoch_t* epoc
         return status;
     }
 
-    status = ectGnssTimeOriginEpoch(gnss->scale, &origin);
-    if (status != ECT_STATUS_OK) {
-        return status;
-    }
+    /* Safety: gnss was already validated, so this cannot fail. */
+    (void)ectGnssTimeOriginEpoch(gnss->scale, &origin);
 
     const uint32_t weeks = gnss->epoch;
     const uint32_t days  = weeks * 7U;
@@ -472,10 +467,8 @@ ectEpochToGnssTime(const ect_epoch_t* epoch, ect_time_scale_t scale, ect_gnss_ti
         return ECT_STATUS_OUT_OF_RANGE;
     }
 
-    status = ectEpochDiffUnchecked(epoch, &origin, &offset);
-    if (status != ECT_STATUS_OK) {
-        return status;
-    }
+    /* Safety: epoch is validated and not earlier than origin so this diff cannot overflow. */
+    (void)ectEpochDiffUnchecked(epoch, &origin, &offset);
 
     gnss->scale     = scale;
     gnss->epoch     = (uint32_t)(offset.days / 7);

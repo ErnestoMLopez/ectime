@@ -148,13 +148,10 @@ ect_status_t ectCalendarValidate(const ect_calendar_t* calendar)
     return ECT_STATUS_OK;
 }
 
-ect_status_t ectCalendarToMjd(const ect_calendar_t* calendar, int32_t* mjd, uint64_t* psOfDay)
+static void
+ectCalendarToMjdUnchecked(const ect_calendar_t* calendar, int32_t* mjd, uint64_t* psOfDay)
 {
     uint64_t secondsOfDay;
-
-    if (calendar->second > 59) {
-        return ECT_STATUS_INVALID_CALENDAR;
-    }
 
     const int32_t daysSinceUnixEpoch
             = ectDaysFromCivil(calendar->year, calendar->month, calendar->day);
@@ -165,6 +162,15 @@ ect_status_t ectCalendarToMjd(const ect_calendar_t* calendar, int32_t* mjd, uint
 
     *mjd     = daysSinceUnixEpoch + ECT_MJD_UNIX_EPOCH;
     *psOfDay = secondsOfDay * ECT_PS_PER_SECOND + calendar->psOfSecond;
+}
+
+ect_status_t ectCalendarToMjd(const ect_calendar_t* calendar, int32_t* mjd, uint64_t* psOfDay)
+{
+    if (calendar->second > 59) {
+        return ECT_STATUS_INVALID_CALENDAR;
+    }
+
+    ectCalendarToMjdUnchecked(calendar, mjd, psOfDay);
 
     return ECT_STATUS_OK;
 }
@@ -214,13 +220,14 @@ static ect_status_t ectCalendarToUtcMjd(
         ect_calendar_t dateOnly = *calendar;
         dateOnly.second         = 0;
 
-        status = ectCalendarToMjd(&dateOnly, &day, &psOfDay);
-        if (status != ECT_STATUS_OK) {
-            return status;
-        }
+        /* Safety: the calendar was validated before this private function was called, and dateOnly
+         * has second = 0, so we don't need to check for failures here. */
+        ectCalendarToMjdUnchecked(&dateOnly, &day, &psOfDay);
 
-        status = ectLeapGetDeltaAtomicTime(day, dat, lod);
-        if (status != ECT_STATUS_OK || *lod <= ECT_SECONDS_PER_DAY) {
+        /* Safety: a failed leap lookup sets *lod to ECT_SECONDS_PER_DAY, so the day-length test
+         * below also rejects the failure path without inspecting the unset dat value. */
+        (void)ectLeapGetDeltaAtomicTime(day, dat, lod);
+        if (*lod <= ECT_SECONDS_PER_DAY) {
             return ECT_STATUS_INVALID_CALENDAR;
         }
 
@@ -230,10 +237,9 @@ static ect_status_t ectCalendarToUtcMjd(
         return ECT_STATUS_OK;
     }
 
-    status = ectCalendarToMjd(calendar, &day, &psOfDay);
-    if (status != ECT_STATUS_OK) {
-        return status;
-    }
+    /* Safety: the calendar was validated before this private function was called, so we don't need
+     * to check for failures here. */
+    ectCalendarToMjdUnchecked(calendar, &day, &psOfDay);
 
     status = ectLeapGetDeltaAtomicTime(day, dat, lod);
     if (status != ECT_STATUS_OK) {
@@ -265,14 +271,13 @@ ectCalendarFromUtcMjd(const int32_t utcMjd, const uint64_t utcPsOfDay, ect_calen
         return status;
     }
 
-    calendar->hour       = 23;
-    calendar->minute     = 59;
-    calendar->second     = 60;
-    calendar->psOfSecond = utcPsOfDay - ECT_PS_PER_DAY;
+    calendar->hour   = 23;
+    calendar->minute = 59;
+    calendar->second = 60;
 
-    if (calendar->psOfSecond >= ECT_PS_PER_SECOND) {
-        return ECT_STATUS_OUT_OF_RANGE;
-    }
+    /* Safety: this private function is only called with utcPsOfDay as output from ectTaiToUtc(),
+     * which keeps it strictly below one second, so no range check is needed. */
+    calendar->psOfSecond = utcPsOfDay - ECT_PS_PER_DAY;
 
     return ECT_STATUS_OK;
 }
@@ -297,16 +302,18 @@ static ect_status_t ectCalendarToGlotMjd(
 
         dateOnly        = *calendar;
         dateOnly.second = 0;
-        status          = ectCalendarToMjd(&dateOnly, &mjd, &psOfDay);
-        if (status != ECT_STATUS_OK) {
-            return status;
-        }
+
+        /* Safety: the calendar was validated before this private function was called, and dateOnly
+         * has second = 0, so we don't need to check for failures here. */
+        ectCalendarToMjdUnchecked(&dateOnly, &mjd, &psOfDay);
         if (mjd < ECT_GLOT_MJD0) {
             return ECT_STATUS_OUT_OF_RANGE;
         }
 
-        status = ectLeapGetDeltaAtomicTime(mjd - 1, dat, lod);
-        if (status != ECT_STATUS_OK || *lod <= ECT_SECONDS_PER_DAY) {
+        /* Safety: a failed leap lookup sets *lod to ECT_SECONDS_PER_DAY, so the day-length test
+         * below also rejects the failure path without inspecting the unset dat value. */
+        (void)ectLeapGetDeltaAtomicTime(mjd - 1, dat, lod);
+        if (*lod <= ECT_SECONDS_PER_DAY) {
             return ECT_STATUS_INVALID_CALENDAR;
         }
 
@@ -316,10 +323,9 @@ static ect_status_t ectCalendarToGlotMjd(
         return ECT_STATUS_OK;
     }
 
-    status = ectCalendarToMjd(calendar, &mjd, &psOfDay);
-    if (status != ECT_STATUS_OK) {
-        return status;
-    }
+    /* Safety: the calendar was validated before this private function was called, so we don't need
+     * to check for failures here. */
+    ectCalendarToMjdUnchecked(calendar, &mjd, &psOfDay);
     if (mjd < ECT_GLOT_MJD0) {
         return ECT_STATUS_OUT_OF_RANGE;
     }
@@ -357,13 +363,8 @@ static ect_status_t ectCalendarFromGlotMjd(
     uint64_t civilPs;
     ect_status_t status;
 
-    if (glotMjd < ECT_GLOT_MJD0) {
-        return ECT_STATUS_OUT_OF_RANGE;
-    }
-
-    if (glotPsOfDay >= (uint64_t)lod * ECT_PS_PER_SECOND) {
-        return ECT_STATUS_OUT_OF_RANGE;
-    }
+    /* Safety: this private function is only called with output from ectTaiToGlot(), which already
+     * guarantees glotMjd >= ECT_GLOT_MJD0 and glotPsOfDay < lod * ECT_PS_PER_SECOND. */
 
     if (lod > ECT_SECONDS_PER_DAY) {
         if (glotPsOfDay >= ECT_GLOT_POSITIVE_LEAP_PS

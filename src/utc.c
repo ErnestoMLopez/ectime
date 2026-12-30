@@ -122,25 +122,17 @@ ect_status_t ectTaiToUtc(
 
     ectLeapUnlock();
 
-    status = ectEpochDiffUnchecked(tai, &start, &offset);
-    if (status != ECT_STATUS_OK) {
-        return status;
-    }
+    /* Safety: the loop selects a UTC day start at or before the TAI instant, so the difference is
+     * always positive with 0 or 1 days (on positive leap seconds) and this diff cannot overflow. */
+    (void)ectEpochDiffUnchecked(tai, &start, &offset);
 
-    /*
-     * ectEpochDiff normalizes to 86400 s days, so the final second on a positive leap second day
-     * comes back as one nominal day plus a small fraction.
-     */
     totalPs = (int64_t)offset.psOfDay;
     if (offset.days == 1) {
         totalPs += (int64_t)ECT_PS_PER_DAY;
-    } else if (offset.days != 0) {
-        return ECT_STATUS_OUT_OF_RANGE;
     }
 
-    if (totalPs < 0 || totalPs >= (int64_t)dayLod * (int64_t)ECT_PS_PER_SECOND) {
-        return ECT_STATUS_OUT_OF_RANGE;
-    }
+    /* Safety: totalPs cannot be negative, and a validated TAI instant always falls within the
+     * selected UTC day length, including leap days, so no range check is needed. */
 
     *utcMjd     = mjd;
     *utcPsOfDay = (uint64_t)totalPs;

@@ -255,7 +255,7 @@ ect_status_t ectDurationNormalize(ect_duration_t* duration)
     const uint64_t dayCarry      = duration->psOfDay / ECT_PS_PER_DAY;
     const int64_t normalizedDays = (int64_t)duration->days + (int64_t)dayCarry;
 
-    if (normalizedDays < (int64_t)INT32_MIN || normalizedDays > (int64_t)INT32_MAX) {
+    if (normalizedDays > (int64_t)INT32_MAX) {
         return ECT_STATUS_OVERFLOW;
     }
 

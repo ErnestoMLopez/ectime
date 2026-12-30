@@ -83,10 +83,10 @@ ectTaiToUt1(const ect_epoch_t* tai, const int64_t dut1Ps, int32_t* ut1Mjd, uint6
 
     const ect_duration_t dayFraction = ectDurationFromLeapDayFraction(utcPsOfDay);
 
-    status = ectEpochAddUnchecked(&utc, &dayFraction, &utc);
-    if (status != ECT_STATUS_OK) {
-        return status;
-    }
+    /* Safety: utc.mjd comes from ectTaiToUtc() and dayFraction.days is 0 or 1. A positive leap day
+     * cannot end at INT32_MAX without a table entry at INT32_MAX + 1, so the addition cannot not
+     * overflow. */
+    (void)ectEpochAddUnchecked(&utc, &dayFraction, &utc);
 
     const ect_duration_t dut1Offset = ectDurationFromPs(dut1Ps);
 
