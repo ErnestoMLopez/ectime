@@ -218,7 +218,7 @@ jobs:
   deploy:
     name: Deploy documentation
     needs: docs
-    if: github.ref == 'refs/heads/ci-github'
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
