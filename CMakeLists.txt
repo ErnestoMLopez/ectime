@@ -121,7 +121,6 @@ if(ENABLE_TESTS)
               -DOUTPUT_FILE=coverage/badge.json
               -P ${CMAKE_SOURCE_DIR}/cmake/CoverageBadge.cmake
       WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
-      DEPENDS ${LIB_NAME}_tests
       COMMENT "Generating coverage report from test coverage data"
     )
   endif()
