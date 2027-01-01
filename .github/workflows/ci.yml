@@ -47,6 +47,8 @@ jobs:
           nix develop .#ci --command cmake -S . -B build
           -DENABLE_TESTS=ON
           -DENABLE_COVERAGE=ON
+          -DCOVERAGE_MIN_LINE=90
+          -DCOVERAGE_MIN_BRANCH=80
           -DCMAKE_BUILD_TYPE=Debug
 
       - name: Build library
@@ -164,6 +166,7 @@ jobs:
         run: nix develop .#ci --command cmake --build build --target coverage-report
 
       - name: Upload coverage report
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: coverage-report

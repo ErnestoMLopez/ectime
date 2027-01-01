@@ -110,12 +110,26 @@ if(ENABLE_TESTS)
     endif()
 
     target_compile_definitions(${LIB_NAME}_tests PRIVATE GCOV_ENABLED)
+
+    set(COVERAGE_MIN_LINE "" CACHE STRING
+      "Fail coverage report if total line coverage is below this percentage")
+    set(COVERAGE_MIN_BRANCH "" CACHE STRING
+      "Fail coverage report if total branch coverage is below this percentage")
+    set(GCOVR_THRESHOLD_ARGS)
+    if(NOT COVERAGE_MIN_LINE STREQUAL "")
+      list(APPEND GCOVR_THRESHOLD_ARGS --fail-under-line ${COVERAGE_MIN_LINE})
+    endif()
+    if(NOT COVERAGE_MIN_BRANCH STREQUAL "")
+      list(APPEND GCOVR_THRESHOLD_ARGS --fail-under-branch ${COVERAGE_MIN_BRANCH})
+    endif()
+
     add_custom_target(
       coverage-report
       COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_BINARY_DIR}/coverage
       COMMAND ${GCOVR_PROGRAM} -r ${CMAKE_SOURCE_DIR}
               --html --html-nested -o coverage/index.html
               --json-summary-pretty --json-summary coverage/summary.json
+              ${GCOVR_THRESHOLD_ARGS}
       COMMAND ${CMAKE_COMMAND}
               -DSUMMARY_FILE=coverage/summary.json
               -DOUTPUT_FILE=coverage/badge.json
